@@ -18,8 +18,7 @@ import { IconComponent } from '../../atoms/icon/icon.component';
         (onBlurEvent)="onBlur()"
         class="flex-1"
       >
-        <ds-icon prefix name="filter" class="text-gray-medium" size="small"></ds-icon>
-        <span suffix class="text-gray-medium text-sm">kg</span>
+        <ds-icon suffix name="search" class="text-gray-medium" size="small"></ds-icon>
       </ds-input>
     </div>
   `,

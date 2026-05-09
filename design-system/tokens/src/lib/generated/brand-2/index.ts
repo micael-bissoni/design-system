@@ -65,7 +65,7 @@ export const brand2 = {
     "content-copy": "url('/tokens/web/base/assets/icons/content-copy.svg')",
     "content-paste": "url('/tokens/web/base/assets/icons/content-paste.svg')",
     "check-circle": "url('/tokens/web/base/assets/icons/check-circle.svg')",
-    "filter": "url('/tokens/web/base/assets/icons/filter.svg')",
+    "search": "url('/tokens/web/base/assets/icons/search.svg')",
     "logo": "url('/tokens/web/brand-2/assets/logo.svg')"
   },
   "asset": {

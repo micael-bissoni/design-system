@@ -32,8 +32,8 @@
             "value": "url('/tokens/web/base/assets/icons/location-on.svg')",
             "type": "asset"
         },
-        "filter": {
-            "value": "url('/tokens/web/base/assets/icons/filter.svg')",
+        "search": {
+            "value": "url('/tokens/web/base/assets/icons/search.svg')",
             "type": "asset"
         }
     }
