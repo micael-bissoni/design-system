@@ -62,9 +62,10 @@ export const brand1 = {
     }
   },
   "icon": {
-    "content-copy": "url('/tokens/web/web/assets/icons/content-copy.svg')",
-    "content-paste": "url('/tokens/web/web/assets/icons/content-paste.svg')",
-    "check-circle": "url('/tokens/web/web/assets/icons/check-circle.svg')",
+    "content-copy": "url('/tokens/web/base/assets/icons/content-copy.svg')",
+    "content-paste": "url('/tokens/web/base/assets/icons/content-paste.svg')",
+    "check-circle": "url('/tokens/web/base/assets/icons/check-circle.svg')",
+    "filter": "url('/tokens/web/base/assets/icons/filter.svg')",
     "logo": "url('/tokens/web/brand-1/assets/logo.svg')"
   },
   "asset": {

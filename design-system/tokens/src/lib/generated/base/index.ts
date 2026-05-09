@@ -65,6 +65,7 @@ export const base = {
     "content-copy": "url('/tokens/web/base/assets/icons/content-copy.svg')",
     "content-paste": "url('/tokens/web/base/assets/icons/content-paste.svg')",
     "check-circle": "url('/tokens/web/base/assets/icons/check-circle.svg')",
+    "filter": "url('/tokens/web/base/assets/icons/filter.svg')",
     "calendar-today": "url('/tokens/web/base/assets/icons/calendar-today.svg')",
     "payments": "url('/tokens/web/base/assets/icons/payments.svg')",
     "corporate-fare": "url('/tokens/web/base/assets/icons/corporate-fare.svg')",

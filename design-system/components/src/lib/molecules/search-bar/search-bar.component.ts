@@ -2,29 +2,25 @@ import { ChangeDetectionStrategy, Component, forwardRef, input, output, signal }
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { InputComponent } from '../../atoms/input/input.component';
+import { IconComponent } from '../../atoms/icon/icon.component';
 
 @Component({
   selector: 'ds-search-bar',
   standalone: true,
-  imports: [CommonModule, InputComponent, ReactiveFormsModule],
+  imports: [CommonModule, InputComponent, IconComponent, ReactiveFormsModule],
   template: `
-    <div 
-      class="flex bg-white rounded-2xl border border-gray-light p-0 md:p-1.5 shadow-sm focus-within:ring-4 focus-within:ring-primary/20 transition-all w-full"
-      data-testid="ds-search-bar"
-    >
-      <div class="p-2.5 text-gray-medium">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-        </svg>
-      </div>
-      <ds-input 
+    <div data-testid="ds-search-bar">
+      <ds-input
         [placeholder]="placeholder()"
         [value]="internalValue()"
         [disabled]="disabled()"
         (valueChange)="onValueChange($event)"
         (onBlurEvent)="onBlur()"
         class="flex-1"
-      />
+      >
+        <ds-icon prefix name="filter" class="text-gray-medium" size="small"></ds-icon>
+        <span suffix class="text-gray-medium text-sm">kg</span>
+      </ds-input>
     </div>
   `,
   providers: [
