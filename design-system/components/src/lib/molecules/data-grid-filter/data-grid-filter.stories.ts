@@ -4,6 +4,7 @@ import { moduleMetadata } from '@storybook/angular';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CheckboxGroupComponent, FilterConfig, RadioGroupComponent } from '../index';
+import { type FilterAppliedResult } from './data-grid-filter.types';
 import { Component, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -59,12 +60,15 @@ const meta: Meta<DataGridFilterComponent> = {
 class DataGridFilterWrapperComponent {
   configs = input<FilterConfig[]>([]);
   testForm = new FormGroup({
-    filters: new FormControl({})
+    filters: new FormControl({}),
+    details: new FormControl<FilterAppliedResult['details']>([])
   });
   lastEvent: unknown = null;
 
   onApplied(event: unknown) {
-    this.lastEvent = event;
+    const result = event as FilterAppliedResult;
+    this.lastEvent = result;
+    this.testForm.patchValue({ details: result.details });
   }
 }
 
