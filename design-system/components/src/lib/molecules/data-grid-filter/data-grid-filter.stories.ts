@@ -3,8 +3,8 @@ import { DataGridFilterComponent } from './data-grid-filter.component';
 import { moduleMetadata } from '@storybook/angular';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { A11yModule } from '@angular/cdk/a11y';
-import { CheckboxGroupComponent, RadioGroupComponent } from '../index';
-import { Component } from '@angular/core';
+import { CheckboxGroupComponent, FilterConfig, RadioGroupComponent } from '../index';
+import { Component, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -29,11 +29,11 @@ const meta: Meta<DataGridFilterComponent> = {
   standalone: true,
   imports: [DataGridFilterComponent, ReactiveFormsModule, CommonModule],
   template: `
-    <div class="flex flex-col gap-8 p-10 bg-slate-50 min-h-[400px]">
+    <div class="flex flex-col gap-8 p-10 bg-slate-50 min-h-[400px]" [formGroup]="testForm">
       <div class="flex items-center gap-4">
         <ds-data-grid-filter 
-          [configs]="configs"
-          [formControl]="filterControl"
+          [configs]="configs()"
+          formControlName="filters"
           (filtersApplied)="onApplied($event)"
         ></ds-data-grid-filter>
         
@@ -45,7 +45,7 @@ const meta: Meta<DataGridFilterComponent> = {
       <div class="grid grid-cols-2 gap-4">
         <div class="p-6 bg-white rounded-[32px] border border-slate-200 shadow-sm">
           <h4 class="text-[10px] font-black uppercase tracking-[0.2em] text-[#008a7c] mb-4">Estado do Formulário (JSON)</h4>
-          <pre class="text-xs font-mono text-slate-600 bg-slate-50 p-4 rounded-2xl overflow-auto max-h-[200px]">{{ filterControl.value | json }}</pre>
+          <pre class="text-xs font-mono text-slate-600 bg-slate-50 p-4 rounded-2xl overflow-auto max-h-[200px]">{{ testForm.value | json }}</pre>
         </div>
 
         <div class="p-6 bg-white rounded-[32px] border border-slate-200 shadow-sm">
@@ -57,8 +57,10 @@ const meta: Meta<DataGridFilterComponent> = {
   `
 })
 class DataGridFilterWrapperComponent {
-  configs: any[] = [];
-  filterControl = new FormControl({});
+  configs = input<FilterConfig[]>([]);
+  testForm = new FormGroup({
+    filters: new FormControl({})
+  });
   lastEvent: unknown = null;
 
   onApplied(event: unknown) {
@@ -72,27 +74,27 @@ type Story = StoryObj<DataGridFilterComponent>;
 export const Default: Story = {
   args: {
     configs: [
-      { 
-        id: 'regions', 
-        label: 'Regiões Ativas', 
-        component: CheckboxGroupComponent, 
+      {
+        id: 'regions',
+        label: 'Regiões Ativas',
+        component: CheckboxGroupComponent,
         options: [
           { label: 'Lisboa', value: 'lisboa' },
           { label: 'Porto', value: 'porto' },
           { label: 'Madrid', value: 'madrid' }
-        ], 
-        defaultValue: new Set() 
+        ],
+        defaultValue: new Set()
       },
-      { 
-        id: 'status', 
-        label: 'Estado', 
-        component: RadioGroupComponent, 
+      {
+        id: 'status',
+        label: 'Estado',
+        component: RadioGroupComponent,
         options: [
           { label: 'Todos', value: 'all' },
           { label: 'Ativa', value: 'active' },
           { label: 'Pendente', value: 'pending' }
-        ], 
-        defaultValue: 'all' 
+        ],
+        defaultValue: 'all'
       }
     ],
   },
@@ -101,27 +103,27 @@ export const Default: Story = {
 export const CustomSections: Story = {
   args: {
     configs: [
-      { 
-        id: 'priority', 
-        label: 'Prioridade', 
-        component: RadioGroupComponent, 
+      {
+        id: 'priority',
+        label: 'Prioridade',
+        component: RadioGroupComponent,
         options: [
           { label: 'Alta', value: 'high' },
           { label: 'Média', value: 'medium' },
           { label: 'Baixa', value: 'low' }
-        ], 
-        defaultValue: 'high' 
+        ],
+        defaultValue: 'high'
       },
-      { 
-        id: 'categories', 
-        label: 'Categorias', 
-        component: CheckboxGroupComponent, 
+      {
+        id: 'categories',
+        label: 'Categorias',
+        component: CheckboxGroupComponent,
         options: [
           { label: 'UX', value: 'ux' },
           { label: 'Dev', value: 'dev' },
           { label: 'Product', value: 'product' }
-        ], 
-        defaultValue: new Set() 
+        ],
+        defaultValue: new Set()
       }
     ],
   },
