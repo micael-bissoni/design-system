@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal, effect, inject, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { DataGridHeaderComponent } from '../../molecules/data-grid-header/data-grid-header.component';
@@ -14,6 +14,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-datagrid.component';
 import { ButtonComponent } from '../../atoms/button/button.component';
 import { IconComponent } from '../../atoms/icon/icon.component';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 @Component({
   selector: 'ds-data-grid',
@@ -48,8 +50,7 @@ import { IconComponent } from '../../atoms/icon/icon.component';
           <div class="flex flex-col md:flex-row gap-4 items-center">
             <ds-search-bar 
               [placeholder]="searchPlaceholder()"
-              [value]="searchTerm()"
-              (valueChange)="onSearch($event)"
+              formControlName="search"
               class="flex-1"
             />
             <ds-data-grid-filter 
@@ -61,14 +62,14 @@ import { IconComponent } from '../../atoms/icon/icon.component';
           </div>
         </header>
         <footer>
-            <!-- PAGINATION -->
-            <ds-pagination 
-              [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
-              [prevDisabled]="page() === 0"
-              [nextDisabled]="isLastPage()"
-              (prev)="prevPage()"
-              (next)="nextPage()"
-            />
+          <!-- PAGINATION -->
+          <ds-pagination 
+            [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
+            [prevDisabled]="page() === 0"
+            [nextDisabled]="isLastPage()"
+            (prev)="prevPage()"
+            (next)="nextPage()"
+          />
         </footer>
       </form>
 
@@ -140,7 +141,7 @@ import { IconComponent } from '../../atoms/icon/icon.component';
         </div>
       </div>
     </main>
-      </section>
+  </section>
   `,
   styles: [`
     .custom-scrollbar::-webkit-scrollbar { width: 6px; }
@@ -170,7 +171,6 @@ export class DataGridComponent {
   nestedAddRow = output<{ parentRow: DataGridRecord }>();
   nestedRemoveRow = output<{ row: Record<string, unknown>; parentRow: DataGridRecord }>();
 
-  searchTerm = signal('');
   page = signal(0);
   expandedRows = signal<Set<string>>(new Set());
 
@@ -182,6 +182,7 @@ export class DataGridComponent {
   }
 
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
 
   dataGridForm = this.fb.group({
     search: this.fb.control(''),
@@ -246,7 +247,6 @@ export class DataGridComponent {
   }
 
   onSearch(term: string) {
-    this.searchTerm.set(term);
     this.page.set(0);
     this.searchChange.emit(term);
   }
@@ -262,6 +262,14 @@ export class DataGridComponent {
   }
 
   constructor() {
+    this.dataGridForm.controls.search.valueChanges.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(term => {
+      this.onSearch(term || '');
+    });
+
     effect(() => {
       const records = this.data();
       const rowsArray = this.gridRowsForm.controls.rows;
