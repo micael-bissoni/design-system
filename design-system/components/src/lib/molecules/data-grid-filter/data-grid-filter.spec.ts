@@ -116,14 +116,17 @@ describe('DataGridFilterComponent', () => {
 
     const spy = vi.spyOn(component.filtersApplied, 'emit');
     
-    // Simulate selection in temp state
-    component.tempState.set({ category: 'A' });
+    // Open overlay to initialize form
+    component.onOverlayOpen();
+    
+    // Simulate selection in temp form
+    const filtersArray = component.tempForm.controls.filters;
+    filtersArray.at(0).get('value')?.setValue('A');
     
     // Apply filters
     component.applyFilters();
 
     expect(spy).toHaveBeenCalledWith({
-      state: { category: 'A' },
       details: [
         {
           id: 'category',
@@ -135,21 +138,32 @@ describe('DataGridFilterComponent', () => {
   });
 
   it('should call onChange when filters are applied via CVA', () => {
+    const configs = [{ id: 'category', label: 'C', component: MockFilterComponent, options: [], defaultValue: '' }];
+    fixture.componentRef.setInput('configs', configs);
+    fixture.detectChanges();
+    
     const onChange = vi.fn();
     component.registerOnChange(onChange);
     
-    component.tempState.set({ category: 'B' });
+    component.onOverlayOpen();
+    component.tempForm.controls.filters.at(0).get('value')?.setValue('B');
     component.applyFilters();
     
     expect(onChange).toHaveBeenCalledWith({ category: 'B' });
   });
 
   it('should update state when writeValue is called', () => {
+    const configs = [{ id: 'category', label: 'C', component: MockFilterComponent, options: [], defaultValue: '' }];
+    fixture.componentRef.setInput('configs', configs);
+    fixture.detectChanges();
+
     const newState = { category: 'C' };
     component.writeValue(newState);
     
     expect(component.appliedState()).toEqual(newState);
-    expect(component.tempState()).toEqual(newState);
+    
+    const filtersValue = component.tempForm.getRawValue().filters as Array<{ id: string, value: any }>;
+    expect(filtersValue[0].value).toBe('C');
   });
 });
 

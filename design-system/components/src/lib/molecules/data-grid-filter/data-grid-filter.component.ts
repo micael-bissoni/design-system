@@ -8,12 +8,12 @@ import { type FilterConfig, type FilterState, type FilterAppliedResult } from '.
 import { TranslatePipe } from '@ngx-translate/core';
 import { timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule, FormBuilder, FormGroup, FormArray } from '@angular/forms';
 
 @Component({
   selector: 'ds-data-grid-filter',
   standalone: true,
-  imports: [CommonModule, OverlayModule, A11yModule, TranslatePipe, IconComponent],
+  imports: [CommonModule, OverlayModule, A11yModule, TranslatePipe, IconComponent, ReactiveFormsModule],
   template: `
     <button 
       cdkOverlayOrigin 
@@ -46,7 +46,13 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         <div class="flex-1 overflow-auto p-8 custom-scrollbar">
           <h3 class="text-lg font-black text-slate-800 mb-6 tracking-tight">{{ 'molecules.dataGridFilter.title' | translate }}</h3>
           
-          <div #filterContainer class="grid grid-cols-2 gap-1"></div>
+          <div [formGroup]="tempForm">
+            <div formArrayName="options"></div>
+            <div formArrayName="actives"></div>
+            <div formArrayName="filters" class="grid grid-cols-2 gap-1">
+               <div #filterContainer class="contents"></div>
+            </div>
+          </div>
         </div>
 
         <!-- ACTIONS -->
@@ -112,7 +118,12 @@ export class DataGridFilterComponent implements ControlValueAccessor {
   appliedState = signal<FilterState>({});
 
   // Temporary state for the interactive menu
-  tempState = signal<FilterState>({});
+  private readonly fb = inject(FormBuilder);
+  tempForm = this.fb.group({
+    options: this.fb.array([]),
+    actives: this.fb.array([]),
+    filters: this.fb.array<FormGroup>([])
+  });
 
   hasActiveFilters = computed(() => {
     const s = this.appliedState();
@@ -141,10 +152,59 @@ export class DataGridFilterComponent implements ControlValueAccessor {
         // Only initialize if state is currently empty to avoid overwriting user changes
         if (Object.keys(this.appliedState()).length === 0) {
           this.appliedState.set({ ...initialState });
-          this.tempState.set({ ...initialState });
+          this.syncFormWithState();
         }
       }
     }, { allowSignalWrites: true });
+  }
+
+  private syncFormWithState() {
+    const state = this.appliedState();
+    const configs = this.configs();
+    const filtersArray = this.tempForm.controls.filters;
+    
+    filtersArray.clear();
+    configs.forEach(config => {
+      const val = state[config.id] ?? config.defaultValue;
+      filtersArray.push(this.fb.group({
+        id: [config.id],
+        value: [val]
+      }));
+    });
+
+    this.updateOptionsAndActives();
+  }
+
+  private updateOptionsAndActives() {
+    const configs = this.configs();
+    const filtersArray = this.tempForm.controls.filters;
+    const optionsArray = this.tempForm.controls.options;
+    const activesArray = this.tempForm.controls.actives;
+
+    optionsArray.clear();
+    activesArray.clear();
+
+    configs.forEach((config, index) => {
+      const control = filtersArray.at(index);
+      const val = control?.get('value')?.value;
+
+      config.options.forEach(opt => {
+        optionsArray.push(this.fb.control(opt));
+      });
+
+      const selectedOptions = config.options.filter(opt => {
+        if (val instanceof Set) return val.has(opt.value.toString());
+        if (Array.isArray(val)) return (val as (string | number)[]).includes(opt.value);
+        return opt.value?.toString() === val?.toString();
+      });
+
+      selectedOptions.forEach(opt => {
+        activesArray.push(this.fb.control({
+          filterId: config.id,
+          ...opt
+        }));
+      });
+    });
   }
 
   triggerClass = computed(() => cn(
@@ -158,6 +218,7 @@ export class DataGridFilterComponent implements ControlValueAccessor {
 
   onOverlayOpen() {
     this.isFilterMenuOpen.set(true);
+    this.syncFormWithState();
     // Use RxJS timer to ensure ViewContainerRef is available after overlay renders
     timer(0)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -168,12 +229,13 @@ export class DataGridFilterComponent implements ControlValueAccessor {
     if (!this.filterContainer) return;
     this.filterContainer.clear();
 
-    const currentTemp = this.tempState();
+    const configs = this.configs();
+    const filtersArray = this.tempForm.controls.filters;
 
-    this.configs().forEach(config => {
+    configs.forEach((config, index) => {
       const controlRef = this.filterContainer!.createComponent(config.component as Type<unknown>);
-
-      const val = currentTemp[config.id] ?? config.defaultValue;
+      const control = filtersArray.at(index);
+      const val = control?.get('value')?.value ?? config.defaultValue;
 
       // Passing inputs to dynamically rendered component
       controlRef.setInput('label', config.label);
@@ -184,10 +246,8 @@ export class DataGridFilterComponent implements ControlValueAccessor {
       const instance = controlRef.instance as { valueChange?: { subscribe: (fn: (v: unknown) => void) => void } };
       if (instance.valueChange) {
         instance.valueChange.subscribe((newValue: unknown) => {
-          this.tempState.update(s => ({
-            ...s,
-            [config.id]: newValue as string | Set<string>
-          }));
+          control?.get('value')?.setValue(newValue);
+          this.updateOptionsAndActives();
         });
       }
     });
@@ -195,7 +255,13 @@ export class DataGridFilterComponent implements ControlValueAccessor {
 
 
   applyFilters() {
-    const state = { ...this.tempState() };
+    const filtersValue = this.tempForm.getRawValue().filters as Array<{ id: string, value: string | Set<string> }>;
+    const state: FilterState = {};
+    
+    filtersValue.forEach(f => {
+      state[f.id] = f.value;
+    });
+
     this.appliedState.set(state);
 
     const details = this.configs().map(config => {
@@ -222,7 +288,7 @@ export class DataGridFilterComponent implements ControlValueAccessor {
   writeValue(value: FilterState): void {
     if (value) {
       this.appliedState.set({ ...value });
-      this.tempState.set({ ...value });
+      this.syncFormWithState();
     }
   }
 
@@ -239,12 +305,17 @@ export class DataGridFilterComponent implements ControlValueAccessor {
   }
 
   resetFilters() {
-    const reset = this.configs().reduce((acc, config) => {
-      acc[config.id] = config.defaultValue;
-      return acc;
-    }, {} as FilterState);
-    this.tempState.set(reset);
+    const configs = this.configs();
+    const reset: FilterState = {};
+    const filtersArray = this.tempForm.controls.filters;
+
+    configs.forEach((config, index) => {
+      reset[config.id] = config.defaultValue;
+      filtersArray.at(index)?.get('value')?.setValue(config.defaultValue);
+    });
+
     this.appliedState.set(reset);
+    this.updateOptionsAndActives();
     this.onChange(reset);
     this.filtersReset.emit();
     this.isFilterMenuOpen.set(false);
