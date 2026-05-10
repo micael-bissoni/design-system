@@ -4,6 +4,8 @@ import { type DataGridRecord } from './data-grid.types';
 import { describe, beforeEach, it, expect, vi, afterEach } from 'vitest';
 import { TranslateModule } from '@ngx-translate/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { type FilterAppliedResult } from '../../molecules/data-grid-filter/data-grid-filter.types';
+
 
 describe('DataGridComponent', () => {
   let component: DataGridComponent;
@@ -76,5 +78,26 @@ describe('DataGridComponent', () => {
     expect(range.params.start).toBe(2);
     expect(range.params.end).toBe(2);
     expect(range.params.total).toBe(3);
+  });
+
+  it('should emit filtersChange when onFiltersApplied is called', () => {
+    const filtersSpy = vi.spyOn(component.filtersChange, 'emit');
+    const mockResult: FilterAppliedResult = {
+      state: { regions: 'Lisboa' },
+      details: [{ id: 'regions', label: 'Regions', selectedOptions: [{ label: 'Lisboa', value: 'Lisboa' }] }]
+    };
+    component.onFiltersApplied(mockResult);
+    expect(filtersSpy).toHaveBeenCalledWith(mockResult.state);
+    expect(component.page()).toBe(0);
+  });
+
+  it('should emit filtersChange with reset state when onFiltersReset is called', () => {
+    fixture.componentRef.setInput('filters', [
+      { id: 'status', label: 'Status', component: {} as any, options: [], defaultValue: 'all' }
+    ]);
+    const filtersSpy = vi.spyOn(component.filtersChange, 'emit');
+    component.onFiltersReset();
+    expect(filtersSpy).toHaveBeenCalledWith({ status: 'all' });
+    expect(component.page()).toBe(0);
   });
 });

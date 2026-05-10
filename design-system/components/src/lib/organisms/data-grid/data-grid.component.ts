@@ -8,7 +8,7 @@ import { DataGridRowComponent } from '../../molecules/data-grid-row/data-grid-ro
 import { DataGridColumnComponent } from '../../molecules/data-grid-column/data-grid-column.component';
 import { DataGridFilterComponent } from '../../molecules/data-grid-filter/data-grid-filter.component';
 import { type DataGridRecord, type DataGridColumn, type DataGridNestedConfig } from './data-grid.types';
-import { FilterConfig, type FilterState } from '../../molecules/data-grid-filter/data-grid-filter.types';
+import { FilterConfig, type FilterState, type FilterAppliedResult } from '../../molecules/data-grid-filter/data-grid-filter.types';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-datagrid.component';
@@ -237,9 +237,9 @@ export class DataGridComponent {
     this.searchChange.emit(term);
   }
 
-  onFiltersApplied(filters: FilterState) {
+  onFiltersApplied(result: FilterAppliedResult) {
     this.page.set(0);
-    this.filtersChange.emit(filters);
+    this.filtersChange.emit(result.state);
   }
 
   onFiltersReset() {
