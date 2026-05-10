@@ -87,7 +87,12 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
               <div class="w-full"></div>
             }
             @for (col of columns(); track col.id) {
-              <ds-data-grid-column [align]="col.align || 'left'">
+              <ds-data-grid-column 
+                [align]="col.align || 'left'"
+                [sortable]="col.sortable || false"
+                [sortDirection]="(dataGridForm.value.sortBy === col.key || dataGridForm.value.sortBy === col.id) ? dataGridForm.value.sortByDirection || null : null"
+                (sort)="onSort(col.key || col.id)"
+              >
                 @if (col.headerComponent) {
                   <ng-container *ngComponentOutlet="col.headerComponent; inputs: { label: col.label }" />
                 } @else {
@@ -166,6 +171,7 @@ export class DataGridComponent {
   actionClicked = output<void>();
   searchChange = output<string>();
   filtersChange = output<FilterAppliedResult>();
+  sortChange = output<{ sortBy: string; sortDirection: 'asc' | 'desc' } | null>();
 
   removeRow = output<DataGridRecord>();
   nestedAddRow = output<{ parentRow: DataGridRecord }>();
@@ -187,8 +193,8 @@ export class DataGridComponent {
   dataGridForm = this.fb.group({
     search: this.fb.control(''),
     filters: this.fb.control<FilterAppliedResult['details']>([]),
-    orderBy: this.fb.control<string | null>(null),
-    orderByDirection: this.fb.control<0 | -1 | 1>(0), // -1 for desc, 1 for asc, 0 for none
+    sortBy: this.fb.control<string | null>(null),
+    sortByDirection: this.fb.control<'asc' | 'desc' | null>(null),
     pagination: this.fb.control(1),
   });
 
@@ -261,6 +267,31 @@ export class DataGridComponent {
     this.filtersChange.emit({ details: [] });
   }
 
+  onSort(columnId: string): void {
+    const currentSortBy = this.dataGridForm.value.sortBy;
+    const currentDirection = this.dataGridForm.value.sortByDirection;
+
+    if (currentSortBy === columnId) {
+      if (currentDirection === 'asc') {
+        this.dataGridForm.patchValue({ sortByDirection: 'desc' });
+      } else if (currentDirection === 'desc') {
+        this.dataGridForm.patchValue({ sortBy: null, sortByDirection: null });
+      }
+    } else {
+      this.dataGridForm.patchValue({ sortBy: columnId, sortByDirection: 'asc' });
+    }
+    
+    this.page.set(0);
+    const newSortBy = this.dataGridForm.value.sortBy;
+    const newDirection = this.dataGridForm.value.sortByDirection;
+    
+    if (newSortBy && newDirection) {
+      this.sortChange.emit({ sortBy: newSortBy, sortDirection: newDirection as 'asc' | 'desc' });
+    } else {
+      this.sortChange.emit(null);
+    }
+  }
+
   constructor() {
     this.dataGridForm.controls.search.valueChanges.pipe(
       debounceTime(400),
@@ -275,14 +306,18 @@ export class DataGridComponent {
       const rowsArray = this.gridRowsForm.controls.rows;
       rowsArray.clear();
       records.forEach(record => {
-        rowsArray.push(this.fb.group({
-          id: [record.id],
-          nome: [record['nome'] || ''],
-          pais: [record['pais'] || ''],
-          estado: [record['estado'] || ''],
-          dataInicio: [record['dataInicio'] || ''],
-          dataFim: [record['dataFim'] || ''],
-        }));
+        const group: Record<string, unknown> = {
+          id: record.id,
+        };
+
+        this.columns().forEach((col) => {
+          const key = col.key || col.id;
+          if (key && key !== 'id') {
+            group[key] = record[key] ?? '';
+          }
+        });
+
+        rowsArray.push(this.fb.group(group));
       });
     });
 

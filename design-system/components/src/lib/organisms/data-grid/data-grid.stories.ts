@@ -43,6 +43,7 @@ const mockColumns: DataGridColumn[] = [
     label: 'location',
     key: 'pais',
     width: '150px',
+    sortable: true,
     cellComponent: DatagridCellLocationComponent,
     cellConfig: (record) => ({ pais: record["pais"] })
   },
@@ -51,6 +52,7 @@ const mockColumns: DataGridColumn[] = [
     label: 'Validate',
     width: '180px',
     align: 'center',
+    sortable: true,
     cellComponent: DatagridCellValidateComponent,
     cellConfig: (record) => ({ dataInicio: record["dataInicio"], dataFim: record["dataFim"] })
   },
