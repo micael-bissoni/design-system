@@ -17,6 +17,8 @@ const meta: Meta<IconComponent> = {
         'corporate-fare',
         'management',
         'location-on',
+        'search',
+        'filter',
       ],
     },
     intent: {

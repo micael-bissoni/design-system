@@ -8,10 +8,12 @@ import { DataGridRowComponent } from '../../molecules/data-grid-row/data-grid-ro
 import { DataGridColumnComponent } from '../../molecules/data-grid-column/data-grid-column.component';
 import { DataGridFilterComponent } from '../../molecules/data-grid-filter/data-grid-filter.component';
 import { type DataGridRecord, type DataGridColumn, type DataGridNestedConfig } from './data-grid.types';
-import { type FilterState } from '../../molecules/data-grid-filter/data-grid-filter.types';
+import { FilterConfig, type FilterState } from '../../molecules/data-grid-filter/data-grid-filter.types';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-datagrid.component';
+import { ButtonComponent } from '../../atoms/button/button.component';
+import { IconComponent } from '../../atoms/icon/icon.component';
 
 @Component({
   selector: 'ds-data-grid',
@@ -21,6 +23,8 @@ import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-
     TranslateModule,
     ScrollingModule,
     DataGridHeaderComponent,
+    ButtonComponent,
+    IconComponent,
     SearchBarComponent,
     PaginationComponent,
     DataGridRowComponent,
@@ -40,28 +44,18 @@ import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-
           (actionClicked)="actionClicked.emit()"
         />
 
-        <div class="flex flex-col md:flex-row gap-4">
+        <div class="flex flex-col md:flex-row gap-4 items-center">
           <ds-search-bar 
             [placeholder]="searchPlaceholder()"
             [value]="searchTerm()"
             (valueChange)="onSearch($event)"
             class="flex-1"
           />
-          <div class="flex gap-2">
-            <ds-data-grid-filter 
-              (filtersApplied)="onFiltersApplied($event)"
-              (filtersReset)="onFiltersReset()"
-            />
-            <button 
-              (click)="addRow.emit()"
-              class="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors shadow-sm"
-            >
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              <span class="text-xs font-bold uppercase tracking-wider">{{ 'common.add' | translate }}</span>
-            </button>
-          </div>
+          <ds-data-grid-filter 
+            [configs]="filters()"
+            (filtersApplied)="onFiltersApplied($event)"
+            (filtersReset)="onFiltersReset()"
+          />
         </div>
       </div>
 
@@ -159,13 +153,13 @@ export class DataGridComponent {
   columns = input<DataGridColumn[]>([]);
   pageSize = input<number>(10);
   nestedConfig = input<DataGridNestedConfig | null>(null);
+  filters = input<FilterConfig[]>([]);
   isMobile = signal<boolean>(false);
 
   actionClicked = output<void>();
   searchChange = output<string>();
   filtersChange = output<FilterState>();
-  
-  addRow = output<void>();
+
   removeRow = output<DataGridRecord>();
   nestedAddRow = output<{ parentRow: DataGridRecord }>();
   nestedRemoveRow = output<{ row: Record<string, unknown>; parentRow: DataGridRecord }>();
@@ -250,7 +244,10 @@ export class DataGridComponent {
 
   onFiltersReset() {
     this.page.set(0);
-    const reset: FilterState = { regions: new Set(), status: 'Todos' };
+    const reset = this.filters().reduce((acc, config) => {
+      acc[config.id] = config.defaultValue;
+      return acc;
+    }, {} as FilterState);
     this.filtersChange.emit(reset);
   }
 

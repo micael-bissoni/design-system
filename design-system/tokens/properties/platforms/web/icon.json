@@ -39,6 +39,22 @@
         "search": {
             "value": "url('/tokens/web/base/assets/icons/search.svg')",
             "type": "asset"
+        },
+        "filter": {
+            "value": "url('/tokens/web/base/assets/icons/filter.svg')",
+            "type": "asset"
+        },
+        "add": {
+            "value": "url('/tokens/web/base/assets/icons/add.svg')",
+            "type": "asset"
+        },
+        "close": {
+            "value": "url('/tokens/web/base/assets/icons/close.svg')",
+            "type": "asset"
+        },
+        "remove": {
+            "value": "url('/tokens/web/base/assets/icons/remove.svg')",
+            "type": "asset"
         }
     }
 }

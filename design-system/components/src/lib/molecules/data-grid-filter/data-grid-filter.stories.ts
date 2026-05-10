@@ -16,6 +16,8 @@ const meta: Meta<DataGridFilterComponent> = {
   ],
   argTypes: {
     configs: { control: 'object' },
+    filtersApplied: { action: 'filtersApplied' },
+    filtersReset: { action: 'filtersReset' },
   },
 };
 
@@ -25,8 +27,28 @@ type Story = StoryObj<DataGridFilterComponent>;
 export const Default: Story = {
   args: {
     configs: [
-      { id: 'regions', label: 'Regiões Ativas', component: CheckboxGroupComponent, options: ['Lisboa', 'Porto', 'Madrid'] },
-      { id: 'status', label: 'Estado', component: RadioGroupComponent, options: ['Todos', 'Ativa', 'Pendente'] }
+      { 
+        id: 'regions', 
+        label: 'Regiões Ativas', 
+        component: CheckboxGroupComponent, 
+        options: [
+          { label: 'Lisboa', value: 'lisboa' },
+          { label: 'Porto', value: 'porto' },
+          { label: 'Madrid', value: 'madrid' }
+        ], 
+        defaultValue: new Set() 
+      },
+      { 
+        id: 'status', 
+        label: 'Estado', 
+        component: RadioGroupComponent, 
+        options: [
+          { label: 'Todos', value: 'all' },
+          { label: 'Ativa', value: 'active' },
+          { label: 'Pendente', value: 'pending' }
+        ], 
+        defaultValue: 'all' 
+      }
     ],
   },
 };
@@ -34,8 +56,29 @@ export const Default: Story = {
 export const CustomSections: Story = {
   args: {
     configs: [
-      { id: 'priority', label: 'Prioridade', component: RadioGroupComponent, options: ['Alta', 'Média', 'Baixa'] },
-      { id: 'categories', label: 'Categorias', component: CheckboxGroupComponent, options: ['UX', 'Dev', 'Product'] }
+      { 
+        id: 'priority', 
+        label: 'Prioridade', 
+        component: RadioGroupComponent, 
+        options: [
+          { label: 'Alta', value: 'high' },
+          { label: 'Média', value: 'medium' },
+          { label: 'Baixa', value: 'low' }
+        ], 
+        defaultValue: 'high' 
+      },
+      { 
+        id: 'categories', 
+        label: 'Categorias', 
+        component: CheckboxGroupComponent, 
+        options: [
+          { label: 'UX', value: 'ux' },
+          { label: 'Dev', value: 'dev' },
+          { label: 'Product', value: 'product' }
+        ], 
+        defaultValue: new Set() 
+      }
     ],
   },
 };
+

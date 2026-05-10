@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, forwardRef, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, output, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { RadioComponent } from '../../atoms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { type FilterOption } from '../data-grid-filter/data-grid-filter.types';
 
 @Component({
   selector: 'ds-radio-group',
@@ -18,11 +19,11 @@ import { TranslatePipe } from '@ngx-translate/core';
         <label class="label-industrial text-primary mb-4 block font-bold text-xs uppercase tracking-widest">{{label() | translate}}</label>
       }
       <div class="grid grid-cols-2 gap-1" role="radio-group">
-        @for (option of options(); track option) {
+        @for (option of normalizedOptions(); track option.value) {
           <ds-radio 
-            [label]="option | translate"
-            [checked]="internalValue() === option"
-            (checkedChange)="selectOption(option)"
+            [label]="option.label | translate"
+            [checked]="internalValue() === option.value.toString()"
+            (checkedChange)="selectOption(option.value.toString())"
             [disabled]="internalDisabled()"
             role="radio"
           />
@@ -40,7 +41,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RadioGroupComponent implements ControlValueAccessor {
-  options = input.required<string[]>();
+  options = input.required<FilterOption[] | string[]>();
   label = input<string>('');
   value = input<string>('');
   disabled = input<boolean>(false);
@@ -49,6 +50,12 @@ export class RadioGroupComponent implements ControlValueAccessor {
 
   internalValue = signal<string>('');
   internalDisabled = signal<boolean>(false);
+
+  normalizedOptions = computed(() => {
+    return this.options().map(opt => 
+      typeof opt === 'string' ? { label: opt, value: opt } : opt
+    );
+  });
 
   constructor() {
     effect(() => {
@@ -92,3 +99,4 @@ export class RadioGroupComponent implements ControlValueAccessor {
     this.internalDisabled.set(isDisabled);
   }
 }
+

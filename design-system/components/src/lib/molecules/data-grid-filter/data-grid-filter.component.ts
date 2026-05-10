@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, ViewChild, ViewContainerRef, Type, inject, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal, ViewChild, ViewContainerRef, Type, inject, DestroyRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { A11yModule } from '@angular/cdk/a11y';
 import { cn } from '../../utils/cn';
-import { CheckboxGroupComponent } from '../checkbox-group/checkbox-group.component';
-import { RadioGroupComponent } from '../radio-group/radio-group.component';
-import { type FilterConfig, type FilterState } from './data-grid-filter.types';
+import { IconComponent } from '../../atoms/icon/icon.component';
+import { type FilterConfig, type FilterState, type FilterAppliedResult } from './data-grid-filter.types';
 import { TranslatePipe } from '@ngx-translate/core';
 import { timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'ds-data-grid-filter',
   standalone: true,
-  imports: [CommonModule, OverlayModule, A11yModule, TranslatePipe],
+  imports: [CommonModule, OverlayModule, A11yModule, TranslatePipe, IconComponent],
   template: `
     <button 
       cdkOverlayOrigin 
@@ -22,9 +21,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
       [class]="triggerClass()"
       data-testid="ds-data-grid-filter-trigger"
     >
-      <svg class="w-5 h-5 transition-transform" [class.rotate-180]="isFilterMenuOpen()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
-      </svg>
+      <ds-icon 
+        name="filter" 
+        size="small" 
+        class="transition-transform" 
+        [class.rotate-180]="isFilterMenuOpen()"
+      ></ds-icon>
     </button>
 
     <ng-template 
@@ -83,12 +85,9 @@ export class DataGridFilterComponent {
   private readonly destroyRef = inject(DestroyRef);
   cn = cn;
 
-  configs = input<FilterConfig[]>([
-    { id: 'regions', label: 'molecules.dataGridFilter.regionsLabel', component: CheckboxGroupComponent, options: ['Lisboa', 'Porto', 'Madrid'] },
-    { id: 'status', label: 'molecules.dataGridFilter.statusLabel', component: RadioGroupComponent, options: ['molecules.dataGridFilter.statusOptions.all', 'molecules.dataGridFilter.statusOptions.active', 'molecules.dataGridFilter.statusOptions.pending'] }
-  ]);
+  configs = input<FilterConfig[]>([]);
 
-  filtersApplied = output<FilterState>();
+  filtersApplied = output<FilterAppliedResult>();
   filtersReset = output<void>();
 
   isFilterMenuOpen = signal(false);
@@ -97,21 +96,43 @@ export class DataGridFilterComponent {
   @ViewChild('filterContainer', { read: ViewContainerRef }) filterContainer?: ViewContainerRef;
 
   // Persisted state
-  appliedState = signal<FilterState>({
-    regions: new Set(),
-    status: 'molecules.dataGridFilter.statusOptions.all'
-  });
+  appliedState = signal<FilterState>({});
 
   // Temporary state for the interactive menu
-  tempState = signal<FilterState>({
-    regions: new Set(),
-    status: 'molecules.dataGridFilter.statusOptions.all'
-  });
+  tempState = signal<FilterState>({});
 
   hasActiveFilters = computed(() => {
     const s = this.appliedState();
-    return (s['regions'] as Set<string>).size > 0 || s['status'] !== 'molecules.dataGridFilter.statusOptions.all';
+    return this.configs().some((config) => {
+      const currentValue = s[config.id];
+      const defaultValue = config.defaultValue;
+
+      if (currentValue instanceof Set && defaultValue instanceof Set) {
+        if (currentValue.size !== defaultValue.size) return true;
+        return [...currentValue].some((v) => !defaultValue.has(v));
+      }
+
+      return currentValue !== defaultValue;
+    });
   });
+
+  constructor() {
+    effect(() => {
+      const currentConfigs = this.configs();
+      if (currentConfigs.length > 0) {
+        const initialState = currentConfigs.reduce((acc, config) => {
+          acc[config.id] = config.defaultValue;
+          return acc;
+        }, {} as FilterState);
+
+        // Only initialize if state is currently empty to avoid overwriting user changes
+        if (Object.keys(this.appliedState()).length === 0) {
+          this.appliedState.set({ ...initialState });
+          this.tempState.set({ ...initialState });
+        }
+      }
+    }, { allowSignalWrites: true });
+  }
 
   triggerClass = computed(() => cn(
     'flex items-center justify-center w-12 h-12 rounded-xl transition-all border outline-none focus:ring-4 focus:ring-primary/20',
@@ -137,7 +158,7 @@ export class DataGridFilterComponent {
     this.configs().forEach(config => {
       const controlRef = this.filterContainer!.createComponent(config.component as Type<unknown>);
 
-      const val = currentTemp[config.id] ?? (config.id === 'regions' ? new Set() : 'molecules.dataGridFilter.statusOptions.all');
+      const val = currentTemp[config.id] ?? config.defaultValue;
 
       // Passing inputs to dynamically rendered component
       controlRef.setInput('label', config.label);
@@ -148,9 +169,9 @@ export class DataGridFilterComponent {
       const instance = controlRef.instance as { valueChange?: { subscribe: (fn: (v: unknown) => void) => void } };
       if (instance.valueChange) {
         instance.valueChange.subscribe((newValue: unknown) => {
-          this.tempState.update(s => ({ 
-            ...s, 
-            [config.id]: newValue as string | Set<string> 
+          this.tempState.update(s => ({
+            ...s,
+            [config.id]: newValue as string | Set<string>
           }));
         });
       }
@@ -159,16 +180,34 @@ export class DataGridFilterComponent {
 
 
   applyFilters() {
-    this.appliedState.set({ ...this.tempState() });
-    this.filtersApplied.emit(this.appliedState());
+    const state = { ...this.tempState() };
+    this.appliedState.set(state);
+    
+    const details = this.configs().map(config => {
+      const val = state[config.id];
+      const selectedOptions = config.options.filter(opt => {
+        if (val instanceof Set) {
+          return val.has(opt.value.toString());
+        }
+        return opt.value?.toString() === val?.toString();
+      });
+
+      return {
+        id: config.id,
+        label: config.label,
+        selectedOptions
+      };
+    });
+
+    this.filtersApplied.emit({ state, details });
     this.isFilterMenuOpen.set(false);
   }
 
   resetFilters() {
-    const reset: FilterState = {
-      regions: new Set(),
-      status: 'molecules.dataGridFilter.statusOptions.all'
-    };
+    const reset = this.configs().reduce((acc, config) => {
+      acc[config.id] = config.defaultValue;
+      return acc;
+    }, {} as FilterState);
     this.tempState.set(reset);
     this.appliedState.set(reset);
     this.filtersReset.emit();
