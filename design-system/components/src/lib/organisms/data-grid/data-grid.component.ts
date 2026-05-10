@@ -34,34 +34,48 @@ import { IconComponent } from '../../atoms/icon/icon.component';
     NestedDatagridComponent
   ],
   template: `
-    <main class="flex-1 grid grid-rows-[auto_1fr] overflow-hidden w-full h-full">
-      <!-- HEADER & SEARCH -->
-      <div class="px-0 md:px-6 lg:px-10 pb-4">
-        <ds-data-grid-header 
-          [title]="title()" 
-          [subtitle]="subtitle()" 
-          [actionLabel]="actionLabel()"
-          (actionClicked)="actionClicked.emit()"
-        />
-
-        <div class="flex flex-col md:flex-row gap-4 items-center">
-          <ds-search-bar 
-            [placeholder]="searchPlaceholder()"
-            [value]="searchTerm()"
-            (valueChange)="onSearch($event)"
-            class="flex-1"
+    <section class="flex-1 grid grid-rows-[auto_1fr] overflow-hidden w-full h-full">
+    <!-- HEADER & SEARCH -->
+      <form [formGroup]="dataGridForm">
+        <header class="px-0 md:px-6 lg:px-10 pb-4">
+          <ds-data-grid-header 
+            [title]="title()" 
+            [subtitle]="subtitle()" 
+            [actionLabel]="actionLabel()"
+            (actionClicked)="actionClicked.emit()"
           />
-          <ds-data-grid-filter 
-            [configs]="filters()"
-            (filtersApplied)="onFiltersApplied($event)"
-            (filtersReset)="onFiltersReset()"
-          />
-        </div>
-      </div>
 
+          <div class="flex flex-col md:flex-row gap-4 items-center">
+            <ds-search-bar 
+              [placeholder]="searchPlaceholder()"
+              [value]="searchTerm()"
+              (valueChange)="onSearch($event)"
+              class="flex-1"
+            />
+            <ds-data-grid-filter 
+              [configs]="filters()"
+              formControlName="filters"
+              (filtersApplied)="onFiltersApplied($event)"
+              (filtersReset)="onFiltersReset()"
+            />
+          </div>
+        </header>
+        <footer>
+            <!-- PAGINATION -->
+            <ds-pagination 
+              [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
+              [prevDisabled]="page() === 0"
+              [nextDisabled]="isLastPage()"
+              (prev)="prevPage()"
+              (next)="nextPage()"
+            />
+        </footer>
+      </form>
+
+      <main>
       <!-- TABLE / LIST -->
-      <div class="px-0 md:px-6 lg:px-10 pb-8 overflow-hidden h-full">
-        <div class="h-full flex flex-col bg-white lg:rounded-[32px] border border-gray-light shadow-sm overflow-hidden relative">
+        <div class="px-0 md:px-6 lg:px-10 pb-8 overflow-hidden h-full">
+          <div class="h-full flex flex-col bg-white lg:rounded-[32px] border border-gray-light shadow-sm overflow-hidden relative">
           
           <!-- DESKTOP HEADER -->
           <header 
@@ -123,18 +137,10 @@ import { IconComponent } from '../../atoms/icon/icon.component';
               </div>
             }
           </div>
-          
-          <!-- PAGINATION -->
-          <ds-pagination 
-            [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
-            [prevDisabled]="page() === 0"
-            [nextDisabled]="isLastPage()"
-            (prev)="prevPage()"
-            (next)="nextPage()"
-          />
         </div>
       </div>
     </main>
+      </section>
   `,
   styles: [`
     .custom-scrollbar::-webkit-scrollbar { width: 6px; }
@@ -158,7 +164,7 @@ export class DataGridComponent {
 
   actionClicked = output<void>();
   searchChange = output<string>();
-  filtersChange = output<FilterState>();
+  filtersChange = output<FilterAppliedResult>();
 
   removeRow = output<DataGridRecord>();
   nestedAddRow = output<{ parentRow: DataGridRecord }>();
@@ -177,7 +183,15 @@ export class DataGridComponent {
 
   private fb = inject(FormBuilder);
 
-  gridForm = this.fb.group({
+  dataGridForm = this.fb.group({
+    search: this.fb.control(''),
+    filters: this.fb.group({}),
+    orderBy: this.fb.control<string | null>(null),
+    orderByDirection: this.fb.control<0 | -1 | 1>(0), // -1 for desc, 1 for asc, 0 for none
+    pagination: this.fb.control(1),
+  });
+
+  gridRowsForm = this.fb.group({
     rows: this.fb.array<FormGroup>([])
   });
 
@@ -239,22 +253,18 @@ export class DataGridComponent {
 
   onFiltersApplied(result: FilterAppliedResult) {
     this.page.set(0);
-    this.filtersChange.emit(result.state);
+    this.filtersChange.emit(result);
   }
 
   onFiltersReset() {
     this.page.set(0);
-    const reset = this.filters().reduce((acc, config) => {
-      acc[config.id] = config.defaultValue;
-      return acc;
-    }, {} as FilterState);
-    this.filtersChange.emit(reset);
+    this.filtersChange.emit({ details: [] });
   }
 
   constructor() {
     effect(() => {
       const records = this.data();
-      const rowsArray = this.gridForm.controls.rows;
+      const rowsArray = this.gridRowsForm.controls.rows;
       rowsArray.clear();
       records.forEach(record => {
         rowsArray.push(this.fb.group({

@@ -18,7 +18,6 @@ export interface FilterState {
 }
 
 export interface FilterAppliedResult {
-  state: FilterState;
   details: {
     id: string;
     label: string;

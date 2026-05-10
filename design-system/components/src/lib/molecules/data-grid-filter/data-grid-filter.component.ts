@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, ViewChild, ViewContainerRef, Type, inject, DestroyRef, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal, ViewChild, ViewContainerRef, Type, inject, DestroyRef, effect, forwardRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -8,6 +8,7 @@ import { type FilterConfig, type FilterState, type FilterAppliedResult } from '.
 import { TranslatePipe } from '@ngx-translate/core';
 import { timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'ds-data-grid-filter',
@@ -17,8 +18,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     <button 
       cdkOverlayOrigin 
       #filterOrigin="cdkOverlayOrigin" 
-      (click)="isFilterMenuOpen.set(!isFilterMenuOpen())" 
+      (click)="!isDisabled() && isFilterMenuOpen.set(!isFilterMenuOpen())" 
       [class]="triggerClass()"
+      [disabled]="isDisabled()"
       data-testid="ds-data-grid-filter-trigger"
     >
       <ds-icon 
@@ -80,10 +82,21 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => DataGridFilterComponent),
+      multi: true,
+    },
+  ],
 })
-export class DataGridFilterComponent {
+export class DataGridFilterComponent implements ControlValueAccessor {
   private readonly destroyRef = inject(DestroyRef);
   cn = cn;
+
+  onChange: (value: FilterState) => void = () => { };
+  onTouched: () => void = () => { };
+  isDisabled = signal(false);
 
   configs = input<FilterConfig[]>([]);
 
@@ -136,9 +149,11 @@ export class DataGridFilterComponent {
 
   triggerClass = computed(() => cn(
     'flex items-center justify-center w-12 h-12 rounded-xl transition-all border outline-none focus:ring-4 focus:ring-primary/20',
-    this.hasActiveFilters()
-      ? 'border-[#008a7c] bg-[#008a7c]/5 text-[#008a7c]'
-      : 'bg-slate-50 text-slate-500 border-slate-100 hover:bg-[#008a7c]/10'
+    this.isDisabled()
+      ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed'
+      : this.hasActiveFilters()
+        ? 'border-[#008a7c] bg-[#008a7c]/5 text-[#008a7c]'
+        : 'bg-slate-50 text-slate-500 border-slate-100 hover:bg-[#008a7c]/10'
   ));
 
   onOverlayOpen() {
@@ -182,7 +197,7 @@ export class DataGridFilterComponent {
   applyFilters() {
     const state = { ...this.tempState() };
     this.appliedState.set(state);
-    
+
     const details = this.configs().map(config => {
       const val = state[config.id];
       const selectedOptions = config.options.filter(opt => {
@@ -199,8 +214,28 @@ export class DataGridFilterComponent {
       };
     });
 
-    this.filtersApplied.emit({ state, details });
+    this.filtersApplied.emit({ details });
+    this.onChange(state);
     this.isFilterMenuOpen.set(false);
+  }
+
+  writeValue(value: FilterState): void {
+    if (value) {
+      this.appliedState.set({ ...value });
+      this.tempState.set({ ...value });
+    }
+  }
+
+  registerOnChange(fn: (value: FilterState) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(isDisabled: boolean): void {
+    this.isDisabled.set(isDisabled);
   }
 
   resetFilters() {
@@ -210,6 +245,7 @@ export class DataGridFilterComponent {
     }, {} as FilterState);
     this.tempState.set(reset);
     this.appliedState.set(reset);
+    this.onChange(reset);
     this.filtersReset.emit();
     this.isFilterMenuOpen.set(false);
   }

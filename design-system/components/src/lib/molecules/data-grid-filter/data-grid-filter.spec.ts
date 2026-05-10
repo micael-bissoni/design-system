@@ -133,5 +133,23 @@ describe('DataGridFilterComponent', () => {
       ]
     });
   });
+
+  it('should call onChange when filters are applied via CVA', () => {
+    const onChange = vi.fn();
+    component.registerOnChange(onChange);
+    
+    component.tempState.set({ category: 'B' });
+    component.applyFilters();
+    
+    expect(onChange).toHaveBeenCalledWith({ category: 'B' });
+  });
+
+  it('should update state when writeValue is called', () => {
+    const newState = { category: 'C' };
+    component.writeValue(newState);
+    
+    expect(component.appliedState()).toEqual(newState);
+    expect(component.tempState()).toEqual(newState);
+  });
 });
 
