@@ -186,7 +186,7 @@ export class DataGridComponent {
 
   dataGridForm = this.fb.group({
     search: this.fb.control(''),
-    filters: this.fb.group({}),
+    filters: this.fb.control<FilterAppliedResult['details']>([]),
     orderBy: this.fb.control<string | null>(null),
     orderByDirection: this.fb.control<0 | -1 | 1>(0), // -1 for desc, 1 for asc, 0 for none
     pagination: this.fb.control(1),

@@ -83,21 +83,20 @@ describe('DataGridComponent', () => {
   it('should emit filtersChange when onFiltersApplied is called', () => {
     const filtersSpy = vi.spyOn(component.filtersChange, 'emit');
     const mockResult: FilterAppliedResult = {
-      state: { regions: 'Lisboa' },
-      details: [{ id: 'regions', label: 'Regions', selectedOptions: [{ label: 'Lisboa', value: 'Lisboa' }] }]
+      details: [{ id: 'regions', label: 'Regions', selectedOptions: [{ label: 'Lisboa', value: 'lisboa' }] }]
     };
     component.onFiltersApplied(mockResult);
-    expect(filtersSpy).toHaveBeenCalledWith(mockResult.state);
+    expect(filtersSpy).toHaveBeenCalledWith(mockResult);
     expect(component.page()).toBe(0);
   });
 
   it('should emit filtersChange with reset state when onFiltersReset is called', () => {
     fixture.componentRef.setInput('filters', [
-      { id: 'status', label: 'Status', component: {} as any, options: [], defaultValue: 'all' }
+      { id: 'status', label: 'Status', component: class MockComponent {}, options: [], defaultValue: 'all' }
     ]);
     const filtersSpy = vi.spyOn(component.filtersChange, 'emit');
     component.onFiltersReset();
-    expect(filtersSpy).toHaveBeenCalledWith({ status: 'all' });
+    expect(filtersSpy).toHaveBeenCalledWith({ details: [] });
     expect(component.page()).toBe(0);
   });
 });

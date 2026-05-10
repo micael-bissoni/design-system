@@ -60,7 +60,7 @@ const meta: Meta<DataGridFilterComponent> = {
 class DataGridFilterWrapperComponent {
   configs = input<FilterConfig[]>([]);
   testForm = new FormGroup({
-    filters: new FormControl({}),
+    filters: new FormControl<FilterAppliedResult['details']>([]),
     details: new FormControl<FilterAppliedResult['details']>([])
   });
   lastEvent: unknown = null;
@@ -68,7 +68,6 @@ class DataGridFilterWrapperComponent {
   onApplied(event: unknown) {
     const result = event as FilterAppliedResult;
     this.lastEvent = result;
-    this.testForm.patchValue({ details: result.details });
   }
 }
 
