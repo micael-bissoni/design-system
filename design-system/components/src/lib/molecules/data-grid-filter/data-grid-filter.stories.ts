@@ -4,6 +4,9 @@ import { moduleMetadata } from '@storybook/angular';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CheckboxGroupComponent, RadioGroupComponent } from '../index';
+import { Component } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 
 const meta: Meta<DataGridFilterComponent> = {
   title: 'Organisms/DataGrid/Molecules/DataGridFilter',
@@ -20,6 +23,48 @@ const meta: Meta<DataGridFilterComponent> = {
     filtersReset: { action: 'filtersReset' },
   },
 };
+
+@Component({
+  selector: 'ds-data-grid-filter-wrapper',
+  standalone: true,
+  imports: [DataGridFilterComponent, ReactiveFormsModule, CommonModule],
+  template: `
+    <div class="flex flex-col gap-8 p-10 bg-slate-50 min-h-[400px]">
+      <div class="flex items-center gap-4">
+        <ds-data-grid-filter 
+          [configs]="configs"
+          [formControl]="filterControl"
+          (filtersApplied)="onApplied($event)"
+        ></ds-data-grid-filter>
+        
+        <div class="text-xs font-black uppercase tracking-widest text-slate-400">
+          Interaja com o filtro para ver o estado reagir
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div class="p-6 bg-white rounded-[32px] border border-slate-200 shadow-sm">
+          <h4 class="text-[10px] font-black uppercase tracking-[0.2em] text-[#008a7c] mb-4">Estado do Formulário (JSON)</h4>
+          <pre class="text-xs font-mono text-slate-600 bg-slate-50 p-4 rounded-2xl overflow-auto max-h-[200px]">{{ filterControl.value | json }}</pre>
+        </div>
+
+        <div class="p-6 bg-white rounded-[32px] border border-slate-200 shadow-sm">
+          <h4 class="text-[10px] font-black uppercase tracking-[0.2em] text-[#008a7c] mb-4">Último Evento Emitido</h4>
+          <pre class="text-xs font-mono text-slate-600 bg-slate-50 p-4 rounded-2xl overflow-auto max-h-[200px]">{{ lastEvent | json }}</pre>
+        </div>
+      </div>
+    </div>
+  `
+})
+class DataGridFilterWrapperComponent {
+  configs: any[] = [];
+  filterControl = new FormControl({});
+  lastEvent: unknown = null;
+
+  onApplied(event: unknown) {
+    this.lastEvent = event;
+  }
+}
 
 export default meta;
 type Story = StoryObj<DataGridFilterComponent>;
@@ -81,4 +126,17 @@ export const CustomSections: Story = {
     ],
   },
 };
-
+export const WithReactiveForm: Story = {
+  decorators: [
+    moduleMetadata({
+      imports: [DataGridFilterWrapperComponent],
+    }),
+  ],
+  render: (args) => ({
+    props: args,
+    template: `<ds-data-grid-filter-wrapper [configs]="configs"></ds-data-grid-filter-wrapper>`,
+  }),
+  args: {
+    ...Default.args,
+  }
+};
