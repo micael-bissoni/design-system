@@ -11,6 +11,7 @@ import { DatagridCellValidateComponent } from '../../atoms/datagrid-cell-validat
 import { NestedDatagridFormComponent } from '../nested-datagrid-form/nested-datagrid-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
+import { CheckboxGroupComponent, FilterConfig, RadioGroupComponent } from '../../molecules';
 
 const mockData: DataGridRecord[] = [
   { id: 'REG-001', nome: 'Distribuição Lisboa Norte', pais: 'Portugal', dataInicio: '01 Jan 2024', dataFim: '31 Dez 2024', estado: 'Ativo' },
@@ -62,6 +63,31 @@ const mockColumns: DataGridColumn[] = [
   }
 ];
 
+const filters: FilterConfig[] = [
+  { 
+    id: 'regions', 
+    label: 'molecules.dataGridFilter.regionsLabel', 
+    component: CheckboxGroupComponent, 
+    options: [
+      { label: 'Lisboa', value: 'Lisboa' },
+      { label: 'Porto', value: 'Porto' },
+      { label: 'Madrid', value: 'Madrid' }
+    ], 
+    defaultValue: new Set() 
+  },
+  { 
+    id: 'status', 
+    label: 'molecules.dataGridFilter.statusLabel', 
+    component: RadioGroupComponent, 
+    options: [
+      { label: 'molecules.dataGridFilter.statusOptions.all', value: 'all' },
+      { label: 'molecules.dataGridFilter.statusOptions.active', value: 'active' },
+      { label: 'molecules.dataGridFilter.statusOptions.pending', value: 'pending' }
+    ], 
+    defaultValue: 'all' 
+  }
+];
+
 const meta: Meta<DataGridComponent> = {
   title: 'Organisms/DataGrid',
   component: DataGridComponent,
@@ -79,7 +105,6 @@ const meta: Meta<DataGridComponent> = {
     filtersChange: { action: 'filtersChange' },
     searchChange: { action: 'searchChange' },
     actionClicked: { action: 'actionClicked' },
-    addRow: { action: 'addRow' },
     removeRow: { action: 'removeRow' },
     nestedAddRow: { action: 'nestedAddRow' },
     nestedRemoveRow: { action: 'nestedRemoveRow' },
@@ -97,6 +122,7 @@ export const Default: Story = {
     searchPlaceholder: 'organisms.dataGrid.searchPlaceholder',
     data: mockData,
     columns: mockColumns,
+    filters: filters,
     pageSize: 5,
   },
   render: (args) => ({
@@ -108,6 +134,7 @@ export const Default: Story = {
           [subtitle]="subtitle" 
           [actionLabel]="actionLabel"
           [searchPlaceholder]="searchPlaceholder"
+          [filters]="filters"
           [data]="data"
           [columns]="columns"
           [pageSize]="pageSize"
