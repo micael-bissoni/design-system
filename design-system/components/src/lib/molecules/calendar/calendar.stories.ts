@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import type { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj, moduleMetadata } from '@storybook/angular';
 import { CalendarComponent } from './calendar.component';
 
 const meta: Meta<CalendarComponent> = {
@@ -46,55 +46,64 @@ export const Range: Story = {
   },
 };
 
-export const ReactiveForm: Story = {
-  render: (args) => ({
-    props: args,
-    template: `
-      <div [formGroup]="form">
-        <ds-calendar formControlName="date"></ds-calendar>
-        <div class="mt-4 p-4 bg-gray-50 rounded shadow-inner">
-          <p><strong>Form Value:</strong> {{ form.value.date | json }}</p>
-          <p><strong>Status:</strong> {{ form.status }}</p>
-          <p *ngIf="form.get('date')?.errors" class="text-red-500">
-            <strong>Errors:</strong> {{ form.get('date')?.errors | json }}
-          </p>
-        </div>
-        <button 
-          (click)="mode.set(mode() === 'single' ? 'range' : 'single')"
-          class="mt-4 px-4 py-2 bg-primary text-white rounded"
-        >
-          Toggle Mode (Current: {{ mode() }})
-        </button>
+@Component({
+  selector: 'ds-calendar-reactive-wrapper',
+  standalone: true,
+  imports: [CalendarComponent, ReactiveFormsModule, CommonModule],
+  template: `
+    <div [formGroup]="form">
+      <ds-calendar formControlName="date" [selectionMode]="mode()"></ds-calendar>
+      <div class="mt-4 p-4 bg-gray-50 rounded shadow-inner">
+        <p><strong>Form Value:</strong> {{ form.value.date | json }}</p>
+        <p><strong>Status:</strong> {{ form.status }}</p>
+        <p *ngIf="form.get('date')?.errors" class="text-red-500">
+          <strong>Errors:</strong> {{ form.get('date')?.errors | json }}
+        </p>
       </div>
-    `,
-    moduleMetadata: {
-      imports: [CalendarComponent, ReactiveFormsModule, CommonModule],
-    },
-    styles: [`
-      :host {
-        display: block;
-        max-width: 400px;
-      }
-    `],
-  }),
+      <button 
+        (click)="toggleMode()"
+        class="mt-4 px-4 py-2 bg-primary text-white rounded"
+      >
+        Toggle Mode (Current: {{ mode() }})
+      </button>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class CalendarReactiveWrapperComponent {
+  mode = signal<'single' | 'range'>('single');
+  private fb = new FormBuilder();
+  form = this.fb.group({
+    date: [null]
+  });
+
+  constructor() {
+    effect(() => {
+      this.mode();
+      // Reset form when mode changes to avoid type issues in demo
+      this.form.get('date')?.setValue(null);
+    });
+  }
+
+  toggleMode() {
+    this.mode.set(this.mode() === 'single' ? 'range' : 'single');
+  }
+}
+
+export const ReactiveForm: Story = {
   decorators: [
-    (storyFunc) => {
-      const mode = signal<'single' | 'range'>('single');
-      const fb = new FormBuilder();
-      const form = fb.group({
-        date: [null]
-      });
-
-      effect(() => {
-        const m = mode();
-        // Reset form when mode changes to avoid type issues in demo
-        form.get('date')?.setValue(null);
-      });
-
-      return storyFunc({
-        form,
-        mode,
-      });
-    },
+    moduleMetadata({
+      imports: [CalendarReactiveWrapperComponent],
+    }),
   ],
+  render: () => ({
+    template: `<ds-calendar-reactive-wrapper></ds-calendar-reactive-wrapper>`,
+  }),
+  styles: [`
+    :host {
+      display: block;
+      max-width: 400px;
+    }
+  `],
 };
+
