@@ -55,6 +55,14 @@
         "remove": {
             "value": "url('/tokens/web/base/assets/icons/remove.svg')",
             "type": "asset"
+        },
+        "chevron-left": {
+            "value": "url('/tokens/web/base/assets/icons/chevron-left.svg')",
+            "type": "asset"
+        },
+        "chevron-right": {
+            "value": "url('/tokens/web/base/assets/icons/chevron-right.svg')",
+            "type": "asset"
         }
     }
 }
