@@ -1,0 +1,39 @@
+<div [class]="variants()">
+  <div class="flex items-center justify-between mb-md">
+    <ds-button (click)="prevMonth()" [disabled]="isDisabled()" intent="tertiary" size="sm" shape="circle">
+      <ds-icon name="chevron-left" />
+    </ds-button>
+
+    <span [class]="headerLabelVariants()">
+      {{ months[viewDate().month] | translate }} {{ viewDate().year }}
+    </span>
+
+    <ds-button (click)="nextMonth()" [disabled]="isDisabled()" intent="tertiary" size="sm" shape="circle">
+      <ds-icon name="chevron-right" />
+    </ds-button>
+  </div>
+
+  <div class="grid grid-cols-7 gap-1 mb-sm">
+    @for (day of weekDays; track day) {
+    <div [class]="weekdayLabelVariants()">
+      {{ day | translate }}
+    </div>
+    }
+  </div>
+
+  <div class="grid grid-cols-7 gap-1">
+    @for (d of days(); track $index) {
+    <button (click)="selectDate(d)" [disabled]="isDisabled()" [class]="dayVariants({ 
+        active: d.isSelected || d.isRangeStart || d.isRangeEnd, 
+        range: d.isInRange && !d.isRangeStart && !d.isRangeEnd,
+        start: d.isRangeStart,
+        end: d.isRangeEnd,
+        today: d.isToday && !d.isSelected && !d.isRangeStart && !d.isRangeEnd,
+        inactive: !d.isCurrentMonth,
+        disabled: isDisabled()
+      })">
+      {{ d.day }}
+    </button>
+    }
+  </div>
+</div>
