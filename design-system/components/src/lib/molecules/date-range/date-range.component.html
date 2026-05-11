@@ -1,0 +1,38 @@
+<div 
+  class="flex flex-col gap-2 mb-8"
+  [class.opacity-50]="internalDisabled()"
+  [class.pointer-events-none]="internalDisabled()"
+>
+  @if (label()) {
+    <label class="label-industrial text-primary mb-2 block font-bold text-xs uppercase tracking-widest">
+      {{ label() | translate }}
+    </label>
+  }
+  
+  <div class="flex flex-col sm:flex-row gap-4">
+    <div class="flex-1">
+      <ds-input
+        type="date"
+        [value]="internalValue().start || ''"
+        [disabled]="internalDisabled()"
+        (valueChange)="onDateChange('start', $event)"
+        placeholder="molecules.dateRange.startPlaceholder"
+      />
+    </div>
+    
+    <div class="flex items-center justify-center text-on-surface-tertiary">
+      <ds-icon name="arrow-right" class="hidden sm:block" intent="secondary" />
+      <span class="sm:hidden text-xs font-semibold uppercase tracking-wider">{{ 'common.to' | translate }}</span>
+    </div>
+    
+    <div class="flex-1">
+      <ds-input
+        type="date"
+        [value]="internalValue().end || ''"
+        [disabled]="internalDisabled()"
+        (valueChange)="onDateChange('end', $event)"
+        placeholder="molecules.dateRange.endPlaceholder"
+      />
+    </div>
+  </div>
+</div>
