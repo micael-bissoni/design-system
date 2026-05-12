@@ -98,12 +98,6 @@ export const ReactiveForm: Story = {
   ],
   render: () => ({
     template: `<ds-calendar-reactive-wrapper></ds-calendar-reactive-wrapper>`,
-  }),
-  styles: [`
-    :host {
-      display: block;
-      max-width: 400px;
-    }
-  `],
+  })
 };
 

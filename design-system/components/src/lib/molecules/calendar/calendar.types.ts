@@ -8,6 +8,9 @@ export interface CalendarDate {
   isInRange?: boolean;
   isRangeStart?: boolean;
   isRangeEnd?: boolean;
+  isHoverRange?: boolean;
+  isVisualStart?: boolean;
+  isVisualEnd?: boolean;
 }
 
 export interface DateRange {

@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # UI Component Factory Rules
 
 Any AI Agent or Developer creating UI components in this repository MUST follow these structural and architectural rules.
@@ -25,7 +29,7 @@ Each component directory MUST contain:
 
 ## 3. Design Token Integration
 - **Semantic Tokens Only**: Never use hex codes or standard Tailwind palette colors (e.g., `bg-blue-500`).
-- **Surface/Content/Action**: Use tokens like `bg-surface-primary`, `text-on-surface-primary`, `bg-primary`, etc.
+- **Surface/Content/Action**: Use tokens like `bg-primary`, `text-on-primary`, `bg-secondary`, etc.
 - **Reference**: Refer to `atomic-ui-architect` skill for the full token table.
 
 ## 4. Provider Integration

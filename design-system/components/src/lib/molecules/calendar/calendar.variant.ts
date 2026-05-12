@@ -24,6 +24,10 @@ export const calendarDayVariants = cva(
         true: 'bg-secondary rounded-none',
         false: '',
       },
+      hoverRange: {
+        true: 'bg-secondary/50 rounded-none',
+        false: '',
+      },
       start: {
         true: 'rounded-l-md',
         false: '',
@@ -49,6 +53,7 @@ export const calendarDayVariants = cva(
       {
         active: false,
         range: false,
+        hoverRange: false,
         disabled: false,
         className: 'hover:bg-secondary hover:text-on-secondary',
       },

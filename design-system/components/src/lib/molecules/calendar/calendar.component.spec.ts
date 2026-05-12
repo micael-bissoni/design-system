@@ -94,7 +94,7 @@ describe('CalendarComponent', () => {
     it('should identify range start, end and in-between days', () => {
       fixture.componentRef.setInput('rangeValue', { start: '2024-06-10', end: '2024-06-15' });
       component.currentDate.set(new Date(2024, 5, 1)); // June 2024
-      
+
       const days = component.days();
       const day10 = days.find(d => d.day === 10 && d.isCurrentMonth);
       const day12 = days.find(d => d.day === 12 && d.isCurrentMonth);
@@ -133,7 +133,7 @@ describe('CalendarComponent', () => {
       fixture.componentRef.setInput('selectionMode', 'range');
       const onChangeSpy = vi.fn();
       component.registerOnChange(onChangeSpy);
-      
+
       // Select start
       component.selectDate({ day: 10, month: 5, year: 2024, isCurrentMonth: true });
       expect(onChangeSpy).toHaveBeenCalledWith({ start: '2024-06-10', end: null });

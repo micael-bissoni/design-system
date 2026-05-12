@@ -18,7 +18,7 @@ import { type FilterOption } from '../data-grid-filter/data-grid-filter.types';
       @if (label()) {
         <label class="label-industrial text-primary mb-4 block font-bold text-xs uppercase tracking-widest">{{label() | translate}}</label>
       }
-      <div class="grid grid-cols-2 gap-1" role="radio-group">
+      <div class="grid grid-cols-1 gap-1" role="radio-group">
         @for (option of normalizedOptions(); track option.value) {
           <ds-radio 
             [label]="option.label | translate"
@@ -52,7 +52,7 @@ export class RadioGroupComponent implements ControlValueAccessor {
   internalDisabled = signal<boolean>(false);
 
   normalizedOptions = computed(() => {
-    return this.options().map(opt => 
+    return this.options().map(opt =>
       typeof opt === 'string' ? { label: opt, value: opt } : opt
     );
   });

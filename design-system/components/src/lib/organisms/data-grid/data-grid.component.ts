@@ -36,10 +36,10 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
     NestedDatagridComponent
   ],
   template: `
-    <section class="flex-1 grid grid-rows-[auto_1fr] overflow-hidden w-full h-full">
+    <section class="flex-1 overflow-hidden w-full h-full">
     <!-- HEADER & SEARCH -->
-      <form [formGroup]="dataGridForm">
-        <header class="px-0 md:px-6 lg:px-10 pb-4">
+      <form [formGroup]="dataGridForm" class="flex flex-col h-full overflow-hidden w-full">
+        <header class="px-0 md:px-6 lg:px-10 pb-4 shrink-0">
           <ds-data-grid-header 
             [title]="title()" 
             [subtitle]="subtitle()" 
@@ -61,21 +61,9 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
             />
           </div>
         </header>
-        <footer>
-          <!-- PAGINATION -->
-          <ds-pagination 
-            [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
-            [prevDisabled]="page() === 0"
-            [nextDisabled]="isLastPage()"
-            (prev)="prevPage()"
-            (next)="nextPage()"
-          />
-        </footer>
-      </form>
 
-      <main>
       <!-- TABLE / LIST -->
-        <div class="px-0 md:px-6 lg:px-10 pb-8 overflow-hidden h-full">
+        <section class="px-0 md:px-6 lg:px-10 pb-8 overflow-hidden h-full">
           <div class="h-full flex flex-col bg-white lg:rounded-[32px] border border-gray-light shadow-sm overflow-hidden relative">
           
           <!-- DESKTOP HEADER -->
@@ -143,9 +131,18 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
               </div>
             }
           </div>
+          <footer class="shrink-0">
+            <!-- PAGINATION -->
+            <ds-pagination 
+              [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
+              formControlName="page"
+              [prevDisabled]="page() === 0"
+              [nextDisabled]="isLastPage()"
+            />
+          </footer>
         </div>
-      </div>
-    </main>
+      </section>
+    </form>
   </section>
   `,
   styles: [`
@@ -195,12 +192,9 @@ export class DataGridComponent {
     filters: this.fb.control<FilterAppliedResult['details']>([]),
     sortBy: this.fb.control<string | null>(null),
     sortByDirection: this.fb.control<'asc' | 'desc' | null>(null),
-    pagination: this.fb.control(1),
+    page: this.fb.control(1),
   });
 
-  gridRowsForm = this.fb.group({
-    rows: this.fb.array<FormGroup>([])
-  });
 
   gridTemplateColumns = computed(() => {
     const cols = this.columns().map(col => col.width || '1fr').join(' ');
@@ -244,26 +238,18 @@ export class DataGridComponent {
     this.expandedRows.set(next);
   }
 
-  nextPage(): void {
-    if (!this.isLastPage()) this.page.update(p => p + 1);
-  }
-
-  prevPage(): void {
-    if (this.page() > 0) this.page.update(p => p - 1);
-  }
-
   onSearch(term: string) {
-    this.page.set(0);
+    this.dataGridForm.controls.page.setValue(1);
     this.searchChange.emit(term);
   }
 
   onFiltersApplied(result: FilterAppliedResult) {
-    this.page.set(0);
+    this.dataGridForm.controls.page.setValue(1);
     this.filtersChange.emit(result);
   }
 
   onFiltersReset() {
-    this.page.set(0);
+    this.dataGridForm.controls.page.setValue(1);
     this.filtersChange.emit({ details: [] });
   }
 
@@ -280,11 +266,11 @@ export class DataGridComponent {
     } else {
       this.dataGridForm.patchValue({ sortBy: columnId, sortByDirection: 'asc' });
     }
-    
-    this.page.set(0);
+
+    this.dataGridForm.controls.page.setValue(1);
     const newSortBy = this.dataGridForm.value.sortBy;
     const newDirection = this.dataGridForm.value.sortByDirection;
-    
+
     if (newSortBy && newDirection) {
       this.sortChange.emit({ sortBy: newSortBy, sortDirection: newDirection as 'asc' | 'desc' });
     } else {
@@ -293,6 +279,15 @@ export class DataGridComponent {
   }
 
   constructor() {
+    this.dataGridForm.controls.page.valueChanges.pipe(
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(page => {
+      if (page !== null && page !== undefined) {
+        this.page.set(page - 1);
+      }
+    });
+
     this.dataGridForm.controls.search.valueChanges.pipe(
       debounceTime(400),
       distinctUntilChanged(),
@@ -301,25 +296,6 @@ export class DataGridComponent {
       this.onSearch(term || '');
     });
 
-    effect(() => {
-      const records = this.data();
-      const rowsArray = this.gridRowsForm.controls.rows;
-      rowsArray.clear();
-      records.forEach(record => {
-        const group: Record<string, unknown> = {
-          id: record.id,
-        };
-
-        this.columns().forEach((col) => {
-          const key = col.key || col.id;
-          if (key && key !== 'id') {
-            group[key] = record[key] ?? '';
-          }
-        });
-
-        rowsArray.push(this.fb.group(group));
-      });
-    });
 
     if (typeof window !== 'undefined') {
       const checkMobile = () => this.isMobile.set(window.innerWidth < 1024);

@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, output, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR, NG_VALIDATORS, Validator, AbstractControl, ValidationErrors } from '@angular/forms';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR, NG_VALIDATORS, Validator, AbstractControl, ValidationErrors, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { IconComponent } from '../../atoms/icon/icon.component';
+import { ButtonComponent } from '../../atoms/button/button.component';
+import { SelectComponent, SelectOption } from '../../atoms/select/select.component';
+import { InputComponent } from '../../atoms/input/input.component';
 import { CalendarDate, DateRange } from './calendar.types';
 import {
   calendarVariants,
@@ -14,7 +17,7 @@ import {
 @Component({
   selector: 'ds-calendar',
   standalone: true,
-  imports: [CommonModule, TranslateModule, IconComponent],
+  imports: [CommonModule, TranslateModule, IconComponent, ButtonComponent, SelectComponent, InputComponent, ReactiveFormsModule],
   templateUrl: './calendar.component.html',
   providers: [
     {
@@ -51,6 +54,7 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
 
   // Calendar logic
   currentDate = signal(new Date());
+  hoveredDate = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -59,9 +63,9 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
       const range = this.rangeValue();
 
       untracked(() => {
-        if (mode === 'single' && val) {
+        if (mode === 'single') {
           this.internalValue.set(val);
-        } else if (mode === 'range' && range) {
+        } else if (mode === 'range') {
           this.internalValue.set(range);
         }
       });
@@ -70,6 +74,11 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
     effect(() => {
       const d = this.disabled();
       untracked(() => this.isDisabled.set(d));
+    });
+
+    effect(() => {
+      this.selectionMode();
+      untracked(() => this.onValidatorChange());
     });
   }
 
@@ -103,33 +112,56 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
     }
 
     // Current month days
-    const today = new Date();
+    const today = this.formatDate(new Date());
     const val = this.internalValue();
     const isRangeMode = this.selectionMode() === 'range';
-    
-    const selected = !isRangeMode && typeof val === 'string' ? new Date(val) : null;
-    const range = isRangeMode && typeof val === 'object' ? (val as DateRange) : null;
-    
-    const rangeStart = range?.start ? new Date(range.start) : null;
-    const rangeEnd = range?.end ? new Date(range.end) : null;
+    const hover = this.hoveredDate();
+
+    const selected = !isRangeMode && typeof val === 'string' ? val : null;
+    const range = isRangeMode && val && typeof val === 'object' ? (val as DateRange) : null;
+
+    const rangeStart = range?.start || null;
+    const rangeEnd = range?.end || null;
 
     for (let i = 1; i <= daysInMonth; i++) {
       const date = new Date(year, month, i);
-      const dateString = date.toDateString();
+      const dateString = this.formatDate(date);
 
       let isSelected = false;
       let isRangeStart = false;
       let isRangeEnd = false;
       let isInRange = false;
+      let isHoverRange = false;
+      let isVisualStart = false;
+      let isVisualEnd = false;
 
       if (isRangeMode) {
-        isRangeStart = rangeStart ? dateString === rangeStart.toDateString() : false;
-        isRangeEnd = rangeEnd ? dateString === rangeEnd.toDateString() : false;
-        if (rangeStart && rangeEnd) {
-          isInRange = date >= rangeStart && date <= rangeEnd;
+        const s = rangeStart;
+        const e = rangeEnd;
+        
+        if (s && e) {
+          const min = s < e ? s : e;
+          const max = s < e ? e : s;
+          isRangeStart = dateString === s;
+          isRangeEnd = dateString === e;
+          isInRange = dateString >= min && dateString <= max;
+          isVisualStart = dateString === min;
+          isVisualEnd = dateString === max;
+        } else if (s) {
+          isRangeStart = dateString === s;
+          if (hover) {
+            const min = s < hover ? s : hover;
+            const max = s < hover ? hover : s;
+            isHoverRange = dateString >= min && dateString <= max;
+            isVisualStart = dateString === min;
+            isVisualEnd = dateString === max;
+          } else {
+            isVisualStart = dateString === s;
+            isVisualEnd = dateString === s;
+          }
         }
       } else {
-        isSelected = selected ? dateString === selected.toDateString() : false;
+        isSelected = selected === dateString;
       }
 
       days.push({
@@ -137,11 +169,14 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
         month,
         year,
         isCurrentMonth: true,
-        isToday: dateString === today.toDateString(),
+        isToday: dateString === today,
         isSelected,
         isRangeStart,
         isRangeEnd,
-        isInRange
+        isInRange,
+        isHoverRange,
+        isVisualStart,
+        isVisualEnd
       });
     }
 
@@ -184,10 +219,46 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
     'molecules.calendar.weekdays.sat'
   ];
 
+  monthOptions = computed<SelectOption[]>(() => 
+    this.months.map((label, index) => ({
+      label,
+      value: index
+    }))
+  );
+
+  yearOptions = computed<SelectOption[]>(() => {
+    const currentYear = new Date().getFullYear();
+    const years: SelectOption[] = [];
+    for (let i = currentYear - 50; i <= currentYear + 50; i++) {
+      years.push({ label: String(i), value: i });
+    }
+    return years;
+  });
+
+  dateInputPlaceholder = computed(() => {
+    return this.selectionMode() === 'range' ? 'YYYY-MM-DD - YYYY-MM-DD' : 'YYYY-MM-DD';
+  });
+
+  currentDateString = computed(() => {
+    const val = this.internalValue();
+    if (this.selectionMode() === 'range') {
+      const range = val as DateRange;
+      if (range?.start && range?.end) {
+        return `${range.start} - ${range.end}`;
+      } else if (range?.start) {
+        return range.start;
+      }
+      return '';
+    }
+    return (val as string) || '';
+  });
+
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   onChange: (value: string | DateRange | null) => void = () => { };
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   onTouched: () => void = () => { };
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onValidatorChange: () => void = () => { };
 
   prevMonth() {
     const d = this.currentDate();
@@ -199,23 +270,90 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
     this.currentDate.set(new Date(d.getFullYear(), d.getMonth() + 1, 1));
   }
 
+  onMonthChange(month: string | number) {
+    const d = this.currentDate();
+    this.currentDate.set(new Date(d.getFullYear(), Number(month), 1));
+  }
+
+  onYearChange(year: string | number) {
+    const d = this.currentDate();
+    this.currentDate.set(new Date(Number(year), d.getMonth(), 1));
+  }
+
+  onDateInputChange(value: string) {
+    if (this.selectionMode() === 'range') {
+      const parts = value.split(' - ');
+      if (parts.length === 2) {
+        const start = parts[0];
+        const end = parts[1];
+        if (this.isValidDate(start) && this.isValidDate(end)) {
+          const newValue = { start, end };
+          this.internalValue.set(newValue);
+          this.onChange(newValue);
+          this.rangeValueChange.emit(newValue);
+          this.currentDate.set(this.parseDate(start));
+        }
+      } else if (parts.length === 1 && this.isValidDate(parts[0])) {
+        const newValue = { start: parts[0], end: null };
+        this.internalValue.set(newValue);
+        this.onChange(newValue);
+        this.rangeValueChange.emit(newValue);
+        this.currentDate.set(this.parseDate(parts[0]));
+      }
+    } else {
+      if (this.isValidDate(value)) {
+        this.internalValue.set(value);
+        this.onChange(value);
+        this.valueChange.emit(value);
+        this.currentDate.set(this.parseDate(value));
+      }
+    }
+  }
+
+  private isValidDate(dateStr: string): boolean {
+    const regex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!regex.test(dateStr)) return false;
+    const date = this.parseDate(dateStr);
+    return !isNaN(date.getTime());
+  }
+
+  onMouseEnter(d: CalendarDate) {
+    if (this.isDisabled() || this.selectionMode() !== 'range') return;
+    const date = new Date(d.year, d.month, d.day);
+    this.hoveredDate.set(this.formatDate(date));
+  }
+
+  onMouseLeave() {
+    this.hoveredDate.set(null);
+  }
+
+  private formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private parseDate(dateStr: string): Date {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
   selectDate(d: CalendarDate) {
     if (this.isDisabled()) return;
     const date = new Date(d.year, d.month, d.day);
-    // Format to YYYY-MM-DD
-    const iso = date.toISOString().split('T')[0];
+    const iso = this.formatDate(date);
 
     if (this.selectionMode() === 'range') {
       const val = this.internalValue();
-      const current = (typeof val === 'object' ? val : null) || { start: null, end: null };
+      const current = (val && typeof val === 'object' ? val : null) as DateRange || { start: null, end: null };
       
       let newValue: DateRange;
       if (!current.start || (current.start && current.end)) {
         newValue = { start: iso, end: null };
       } else {
         // We have a start, now we set end
-        const start = new Date(current.start);
-        if (date < start) {
+        if (iso < current.start) {
           newValue = { start: iso, end: current.start };
         } else {
           newValue = { start: current.start, end: iso };
@@ -224,6 +362,7 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
       this.internalValue.set(newValue);
       this.onChange(newValue);
       this.rangeValueChange.emit(newValue);
+      this.hoveredDate.set(null);
     } else {
       this.internalValue.set(iso);
       this.onChange(iso);
@@ -239,9 +378,9 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
       let date: Date | null = null;
       if (this.selectionMode() === 'range' && typeof value === 'object') {
         const range = value as DateRange;
-        date = range.start ? new Date(range.start) : new Date();
+        date = range.start ? this.parseDate(range.start) : new Date();
       } else if (typeof value === 'string') {
-        date = new Date(value);
+        date = this.parseDate(value);
       }
 
       if (date && !isNaN(date.getTime())) {
@@ -266,10 +405,17 @@ export class CalendarComponent implements ControlValueAccessor, Validator {
   validate(control: AbstractControl): ValidationErrors | null {
     if (this.selectionMode() === 'range') {
       const val = this.internalValue();
-      if (val && typeof val === 'object' && val.start && !val.end) {
+      const isRange = val && typeof val === 'object' && ('start' in val || 'end' in val);
+      const current = isRange ? (val as DateRange) : { start: null, end: null };
+      
+      if (current.start && !current.end) {
         return { incompleteRange: true };
       }
     }
     return null;
+  }
+
+  registerOnValidatorChange(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 }

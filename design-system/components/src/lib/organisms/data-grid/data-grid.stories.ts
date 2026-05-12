@@ -11,7 +11,7 @@ import { DatagridCellValidateComponent } from '../../atoms/datagrid-cell-validat
 import { NestedDatagridFormComponent } from '../nested-datagrid-form/nested-datagrid-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { CheckboxGroupComponent, FilterConfig, RadioGroupComponent } from '../../molecules';
+import { CalendarComponent, CheckboxGroupComponent, FilterConfig, RadioGroupComponent } from '../../molecules';
 import { Component, ContentChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -75,9 +75,21 @@ const filters: FilterConfig[] = [
     options: [
       { label: 'Lisboa', value: 'Lisboa' },
       { label: 'Porto', value: 'Porto' },
-      { label: 'Madrid', value: 'Madrid' }
+      { label: 'Madrid', value: 'Madrid' },
+      { label: 'Berlim', value: 'Berlim' },
+      { label: 'Londres', value: 'Londres' },
+      { label: 'Milão', value: 'Milão' },
+      { label: 'Amsterdão', value: 'Amsterdão' },
+      { label: 'Roma', value: 'Roma' }
     ],
     defaultValue: new Set()
+  },
+  {
+    id: 'dateRange',
+    label: 'molecules.dataGridFilter.dateRangeLabel',
+    component: CalendarComponent,
+    options: [],
+    defaultValue: new Date().toISOString().split('T')[0]
   },
   {
     id: 'status',

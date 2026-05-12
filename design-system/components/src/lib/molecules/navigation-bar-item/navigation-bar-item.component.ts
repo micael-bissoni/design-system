@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, inject, Injector } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../atoms/icon/icon.component';
@@ -34,8 +34,13 @@ import { map } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavigationBarItemComponent {
+  private injector = inject(Injector);
   private breakpointObserver = inject(BreakpointObserver);
-  isDesktop = toSignal(this.breakpointObserver.observe('(min-width: 768px)').pipe(map(result => result.matches)), { initialValue: false });
+  
+  isDesktop = toSignal(
+    this.breakpointObserver.observe('(min-width: 768px)').pipe(map(result => result.matches)),
+    { initialValue: false, injector: this.injector }
+  );
 
   active = input<boolean>(false);
   label = input<string>('');

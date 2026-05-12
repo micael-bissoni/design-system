@@ -57,6 +57,8 @@
   --icon-add: url('/tokens/web/base/assets/icons/add.svg');
   --icon-close: url('/tokens/web/base/assets/icons/close.svg');
   --icon-remove: url('/tokens/web/base/assets/icons/remove.svg');
+  --icon-chevron-left: url('/tokens/web/base/assets/icons/chevron-left.svg');
+  --icon-chevron-right: url('/tokens/web/base/assets/icons/chevron-right.svg');
   --asset-font-custom-name: Orbitron;
   --asset-font-custom-ttf: 'assets/fonts/orbitron/Orbitron-Black.ttf';
   --asset-font-custom-weight: 400;

@@ -72,7 +72,7 @@ describe('DataGridComponent', () => {
     expect(range.params.end).toBe(1);
     expect(range.params.total).toBe(3);
 
-    component.nextPage();
+    component.dataGridForm.controls.page.setValue(2);
     fixture.detectChanges();
 
     range = component.pageRangeProps();

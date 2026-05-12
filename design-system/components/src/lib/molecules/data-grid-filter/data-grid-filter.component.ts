@@ -48,8 +48,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule, FormBuild
           
           <div [formGroup]="tempForm">
 
-            <div formArrayName="filters" class="grid grid-cols-2 gap-1">
-               <div #filterContainer class="contents"></div>
+            <div formArrayName="filters" class="grid grid-cols-1 gap-1">
+               <div #filterContainer class="grid grid-cols-1 gap-1"></div>
             </div>
           </div>
         </div>
@@ -230,12 +230,25 @@ export class DataGridFilterComponent implements ControlValueAccessor {
 
     const details = this.configs().map(config => {
       const val = state[config.id];
-      const selectedOptions = config.options.filter(opt => {
+      let selectedOptions = config.options.filter(opt => {
         if (val instanceof Set) {
           return val.has(opt.value.toString());
         }
         return opt.value?.toString() === val?.toString();
       });
+
+      // Handle custom values (like DateRange) that don't use options
+      if (selectedOptions.length === 0 && val && typeof val === 'object' && !Array.isArray(val) && !(val instanceof Set)) {
+        const range = val as { start: string | null; end: string | null };
+        if (range.start || range.end) {
+          selectedOptions = [
+            {
+              label: `${range.start || '...'} - ${range.end || '...'}`,
+              value: JSON.stringify(range),
+            },
+          ];
+        }
+      }
 
       return {
         id: config.id,
@@ -252,7 +265,7 @@ export class DataGridFilterComponent implements ControlValueAccessor {
   writeValue(value: FilterAppliedResult['details']): void {
     if (value && Array.isArray(value)) {
       const newState: FilterState = {};
-      
+
       // Reconstruct state from details
       value.forEach(detail => {
         const config = this.configs().find(c => c.id === detail.id);
@@ -260,21 +273,31 @@ export class DataGridFilterComponent implements ControlValueAccessor {
 
         if (config.defaultValue instanceof Set) {
           newState[detail.id] = new Set(detail.selectedOptions.map(o => o.value.toString()));
-        } else {
-          newState[detail.id] = detail.selectedOptions[0]?.value;
+        } else if (detail.selectedOptions.length > 0) {
+          const firstValue = detail.selectedOptions[0].value;
+          try {
+            // Try to parse JSON if it's a custom object (like DateRange)
+            if (typeof firstValue === 'string' && firstValue.startsWith('{')) {
+              newState[detail.id] = JSON.parse(firstValue);
+            } else {
+              newState[detail.id] = firstValue;
+            }
+          } catch {
+            newState[detail.id] = firstValue;
+          }
         }
       });
 
       this.appliedState.set(newState);
       this.syncFormWithState();
     } else {
-       // Reset to defaults if null/empty or invalid
-       const initialState = this.configs().reduce((acc, config) => {
-         acc[config.id] = config.defaultValue;
-         return acc;
-       }, {} as FilterState);
-       this.appliedState.set(initialState);
-       this.syncFormWithState();
+      // Reset to defaults if null/empty or invalid
+      const initialState = this.configs().reduce((acc, config) => {
+        acc[config.id] = config.defaultValue;
+        return acc;
+      }, {} as FilterState);
+      this.appliedState.set(initialState);
+      this.syncFormWithState();
     }
   }
 
