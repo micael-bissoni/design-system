@@ -1,0 +1,61 @@
+<div [class]="variants()">
+  <div class="flex items-center justify-between mb-md gap-2">
+    <ds-button (click)="prevMonth()" [disabled]="isDisabled()" intent="tertiary" size="sm" shape="circle" class="flex-shrink-0">
+      <ds-icon name="chevron-left" />
+    </ds-button>
+
+    <div class="flex gap-1 overflow-hidden">
+      <ds-select 
+        [options]="monthOptions()" 
+        [value]="viewDate().month"
+        (valueChange)="onMonthChange($event)"
+        class="h-8 !px-1 !rounded-md text-[10px]"
+      />
+      <ds-select 
+        [options]="yearOptions()" 
+        [value]="viewDate().year"
+        (valueChange)="onYearChange($event)"
+        class="h-8 !px-1 !rounded-md text-[10px]"
+      />
+    </div>
+
+    <ds-button (click)="nextMonth()" [disabled]="isDisabled()" intent="tertiary" size="sm" shape="circle" class="flex-shrink-0">
+      <ds-icon name="chevron-right" />
+    </ds-button>
+  </div>
+
+  <div class="grid grid-cols-7 gap-1 mb-sm">
+    @for (day of weekDays; track day) {
+    <div [class]="weekdayLabelVariants()">
+      {{ day | translate }}
+    </div>
+    }
+  </div>
+
+  <div class="grid grid-cols-7 gap-1">
+    @for (d of days(); track $index) {
+    <button (click)="selectDate(d)" (mouseenter)="onMouseEnter(d)" (mouseleave)="onMouseLeave()"
+      [disabled]="isDisabled()" [class]="dayVariants({ 
+        active: d.isSelected || d.isRangeStart || d.isRangeEnd, 
+        range: d.isInRange && !d.isVisualStart && !d.isVisualEnd,
+        hoverRange: d.isHoverRange && !d.isVisualStart && !d.isVisualEnd,
+        start: d.isVisualStart,
+        end: d.isVisualEnd,
+        today: d.isToday && !d.isSelected && !d.isRangeStart && !d.isRangeEnd,
+        inactive: !d.isCurrentMonth,
+        disabled: isDisabled()
+      })">
+      {{ d.day }}
+    </button>
+    }
+  </div>
+
+  <div class="mt-md pt-sm border-t border-tertiary/20">
+    <ds-input 
+      [placeholder]="dateInputPlaceholder()" 
+      [value]="currentDateString()"
+      (valueChange)="onDateInputChange($event)"
+      class="h-8 !px-2 !rounded-md text-[10px]"
+    />
+  </div>
+</div>

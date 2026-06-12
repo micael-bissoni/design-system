@@ -4,6 +4,9 @@ import { type DataGridRecord } from './data-grid.types';
 import { describe, beforeEach, it, expect, vi, afterEach } from 'vitest';
 import { TranslateModule } from '@ngx-translate/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { type FilterAppliedResult } from '../../molecules/data-grid-filter/data-grid-filter.types';
+import { FormGroup } from '@angular/forms';
+
 
 describe('DataGridComponent', () => {
   let component: DataGridComponent;
@@ -63,18 +66,91 @@ describe('DataGridComponent', () => {
   it('should navigate pages and update parameters correctly when clicking next/prev', () => {
     fixture.componentRef.setInput('pageSize', 1);
     fixture.detectChanges();
-    
+
     let range = component.pageRangeProps();
     expect(range.params.start).toBe(1);
     expect(range.params.end).toBe(1);
     expect(range.params.total).toBe(3);
 
-    component.nextPage();
+    component.dataGridForm.controls.page.setValue(2);
     fixture.detectChanges();
-    
+
     range = component.pageRangeProps();
     expect(range.params.start).toBe(2);
     expect(range.params.end).toBe(2);
     expect(range.params.total).toBe(3);
+  });
+
+  it('should emit filtersChange when onFiltersApplied is called', () => {
+    const filtersSpy = vi.spyOn(component.filtersChange, 'emit');
+    const mockResult: FilterAppliedResult = {
+      details: [{ id: 'regions', label: 'Regions', selectedOptions: [{ label: 'Lisboa', value: 'lisboa' }] }]
+    };
+    component.onFiltersApplied(mockResult);
+    expect(filtersSpy).toHaveBeenCalledWith(mockResult);
+    expect(component.page()).toBe(0);
+  });
+
+  it('should emit filtersChange with reset state when onFiltersReset is called', () => {
+    fixture.componentRef.setInput('filters', [
+      { id: 'status', label: 'Status', component: class MockComponent { }, options: [], defaultValue: 'all' }
+    ]);
+    const filtersSpy = vi.spyOn(component.filtersChange, 'emit');
+    component.onFiltersReset();
+    expect(filtersSpy).toHaveBeenCalledWith({ details: [] });
+    expect(component.page()).toBe(0);
+  });
+
+  it('should populate gridRowsForm based on columns dynamically', () => {
+    const customColumns = [
+      { id: 'id', label: 'ID' },
+      { id: 'customField', label: 'Custom' }
+    ];
+    const customData: DataGridRecord[] = [
+      { id: '1', customField: 'Value 1' }
+    ];
+
+    fixture.componentRef.setInput('columns', customColumns);
+    fixture.componentRef.setInput('data', customData);
+    fixture.detectChanges();
+
+    const rows = component.gridRowsForm.controls.rows;
+    expect(rows.length).toBe(1);
+    const firstRow = rows.at(0) as FormGroup;
+    expect(firstRow.contains('id')).toBe(true);
+    expect(firstRow.contains('customField')).toBe(true);
+    expect(firstRow.get('customField')?.value).toBe('Value 1');
+
+    // It should NOT contain hardcoded fields from the old implementation
+    expect(firstRow.contains('nome')).toBe(false);
+  });
+
+  it('should emit sortChange and update form when onSort is called', () => {
+    const sortSpy = vi.spyOn(component.sortChange, 'emit');
+    
+    // First click: asc
+    component.onSort('nome');
+    expect(component.dataGridForm.value.sortBy).toBe('nome');
+    expect(component.dataGridForm.value.sortByDirection).toBe('asc');
+    expect(sortSpy).toHaveBeenCalledWith({ sortBy: 'nome', sortDirection: 'asc' });
+    expect(component.page()).toBe(0);
+
+    // Second click: desc
+    component.onSort('nome');
+    expect(component.dataGridForm.value.sortBy).toBe('nome');
+    expect(component.dataGridForm.value.sortByDirection).toBe('desc');
+    expect(sortSpy).toHaveBeenCalledWith({ sortBy: 'nome', sortDirection: 'desc' });
+
+    // Third click: null
+    component.onSort('nome');
+    expect(component.dataGridForm.value.sortBy).toBe(null);
+    expect(component.dataGridForm.value.sortByDirection).toBe(null);
+    expect(sortSpy).toHaveBeenCalledWith(null);
+
+    // Fourth click: different column
+    component.onSort('id');
+    expect(component.dataGridForm.value.sortBy).toBe('id');
+    expect(component.dataGridForm.value.sortByDirection).toBe('asc');
+    expect(sortSpy).toHaveBeenCalledWith({ sortBy: 'id', sortDirection: 'asc' });
   });
 });

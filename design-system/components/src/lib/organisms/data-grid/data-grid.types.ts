@@ -11,6 +11,7 @@ export interface DataGridColumn {
   key?: string;
   width?: string;
   align?: 'left' | 'center' | 'right';
+  sortable?: boolean;
   headerComponent?: Type<unknown>;
   cellComponent?: Type<unknown>;
   cellConfig?: (record: DataGridRecord) => Record<string, unknown>;
@@ -21,4 +22,3 @@ export interface DataGridNestedConfig {
   dataKey: string;
   nestedConfig?: DataGridNestedConfig;
 }
-

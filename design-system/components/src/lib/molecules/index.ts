@@ -18,3 +18,4 @@ export * from './modal/modal.component';
 export * from './toast/toast.component';
 export * from './file-upload/file-upload.component';
 export * from './autocomplete/autocomplete.component';
+export * from './calendar/calendar.component';

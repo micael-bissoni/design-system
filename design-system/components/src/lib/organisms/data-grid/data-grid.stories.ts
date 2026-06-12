@@ -11,6 +11,9 @@ import { DatagridCellValidateComponent } from '../../atoms/datagrid-cell-validat
 import { NestedDatagridFormComponent } from '../nested-datagrid-form/nested-datagrid-form.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
+import { CalendarComponent, CheckboxGroupComponent, FilterConfig, RadioGroupComponent } from '../../molecules';
+import { Component, ContentChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
 
 const mockData: DataGridRecord[] = [
   { id: 'REG-001', nome: 'Distribuição Lisboa Norte', pais: 'Portugal', dataInicio: '01 Jan 2024', dataFim: '31 Dez 2024', estado: 'Ativo' },
@@ -40,6 +43,7 @@ const mockColumns: DataGridColumn[] = [
     label: 'location',
     key: 'pais',
     width: '150px',
+    sortable: true,
     cellComponent: DatagridCellLocationComponent,
     cellConfig: (record) => ({ pais: record["pais"] })
   },
@@ -48,6 +52,7 @@ const mockColumns: DataGridColumn[] = [
     label: 'Validate',
     width: '180px',
     align: 'center',
+    sortable: true,
     cellComponent: DatagridCellValidateComponent,
     cellConfig: (record) => ({ dataInicio: record["dataInicio"], dataFim: record["dataFim"] })
   },
@@ -61,6 +66,65 @@ const mockColumns: DataGridColumn[] = [
     cellConfig: (record) => ({ status: record["estado"] })
   }
 ];
+
+const filters: FilterConfig[] = [
+  {
+    id: 'regions',
+    label: 'molecules.dataGridFilter.regionsLabel',
+    component: CheckboxGroupComponent,
+    options: [
+      { label: 'Lisboa', value: 'Lisboa' },
+      { label: 'Porto', value: 'Porto' },
+      { label: 'Madrid', value: 'Madrid' },
+      { label: 'Berlim', value: 'Berlim' },
+      { label: 'Londres', value: 'Londres' },
+      { label: 'Milão', value: 'Milão' },
+      { label: 'Amsterdão', value: 'Amsterdão' },
+      { label: 'Roma', value: 'Roma' }
+    ],
+    defaultValue: new Set()
+  },
+  {
+    id: 'dateRange',
+    label: 'molecules.dataGridFilter.dateRangeLabel',
+    component: CalendarComponent,
+    options: [],
+    defaultValue: new Date().toISOString().split('T')[0]
+  },
+  {
+    id: 'status',
+    label: 'molecules.dataGridFilter.statusLabel',
+    component: RadioGroupComponent,
+    options: [
+      { label: 'molecules.dataGridFilter.statusOptions.all', value: 'all' },
+      { label: 'molecules.dataGridFilter.statusOptions.active', value: 'active' },
+      { label: 'molecules.dataGridFilter.statusOptions.pending', value: 'pending' }
+    ],
+    defaultValue: 'all'
+  }
+];
+
+@Component({
+  selector: 'ds-data-grid-wrapper',
+  standalone: true,
+  imports: [DataGridComponent, CommonModule],
+  template: `
+    <div class="flex flex-col gap-2">
+      <ng-content></ng-content>
+      <div class="border border-slate-300 p-4 rounded-lg bg-slate-100">
+        <h2 class="font-semibold mb-2">Form Value</h2>
+        <pre class="text-sm bg-slate-100">{{ formValue | json }}</pre>
+      </div>
+    </div>
+  `
+})
+class DataGridWrapperComponent {
+  @ContentChild(DataGridComponent) DataGridRef?: DataGridComponent;
+
+  get formValue() {
+    return this.DataGridRef?.dataGridForm.value;
+  }
+}
 
 const meta: Meta<DataGridComponent> = {
   title: 'Organisms/DataGrid',
@@ -79,7 +143,6 @@ const meta: Meta<DataGridComponent> = {
     filtersChange: { action: 'filtersChange' },
     searchChange: { action: 'searchChange' },
     actionClicked: { action: 'actionClicked' },
-    addRow: { action: 'addRow' },
     removeRow: { action: 'removeRow' },
     nestedAddRow: { action: 'nestedAddRow' },
     nestedRemoveRow: { action: 'nestedRemoveRow' },
@@ -97,6 +160,7 @@ export const Default: Story = {
     searchPlaceholder: 'organisms.dataGrid.searchPlaceholder',
     data: mockData,
     columns: mockColumns,
+    filters: filters,
     pageSize: 5,
   },
   render: (args) => ({
@@ -108,6 +172,7 @@ export const Default: Story = {
           [subtitle]="subtitle" 
           [actionLabel]="actionLabel"
           [searchPlaceholder]="searchPlaceholder"
+          [filters]="filters"
           [data]="data"
           [columns]="columns"
           [pageSize]="pageSize"
@@ -254,38 +319,34 @@ export const MultiLevel: Story = {
 };
 
 export const WithForm: Story = {
-  args: {
-    ...Expandable.args,
-    title: 'DataGrid com Formulário Hierárquico',
-    subtitle: 'Clique no ícone de adicionar na linha para abrir o editor do formulário.'
-  },
+  decorators: [
+    moduleMetadata({
+      imports: [DataGridWrapperComponent],
+    }),
+  ],
   render: (args) => ({
-    props: {
-      ...args,
-      onNestedAdd: (event: { parentRow: DataGridRecord }) => {
-        console.log('Parent Row selected:', event.parentRow);
-        alert(`Abrindo formulário para adicionar item em: ${event.parentRow['client'] || event.parentRow['desc'] || event.parentRow['id']}`);
-      }
-    },
+    props: args,
     template: `
-      <div class="h-[90vh] w-full bg-slate-50 p-4 lg:p-10 space-y-8">
-        <ds-data-grid 
-          [title]="title" 
-          [subtitle]="subtitle" 
-          [data]="data" 
-          [columns]="columns"
-          [nestedConfig]="nestedConfig"
-          (nestedAddRow)="onNestedAdd($event)"
-        ></ds-data-grid>
-
-        <div class="p-8 bg-white rounded-[32px] border border-gray-light shadow-sm">
-          <h4 class="text-xs font-black uppercase tracking-widest text-gray-medium mb-6">Preview do Form Component Isolado</h4>
-          <ds-nested-datagrid-form 
-            [columns]="nestedConfig.columns"
-            [nestedConfig]="nestedConfig.nestedConfig"
-          ></ds-nested-datagrid-form>
-        </div>
-      </div>
+    <ds-data-grid-wrapper>
+    <ds-data-grid 
+      [title]="title" 
+      [subtitle]="subtitle" 
+      [actionLabel]="actionLabel"
+      [searchPlaceholder]="searchPlaceholder"
+      [filters]="filters"
+      [data]="data"
+      [columns]="columns"
+      [pageSize]="pageSize"
+      (actionClicked)="actionClicked($event)"
+      (searchChange)="searchChange($event)"
+      (filtersChange)="filtersChange($event)"
+      (addRow)="addRow($event)"
+    ></ds-data-grid>
+    </ds-data-grid-wrapper>
     `,
   }),
+  args: {
+    ...Default.args,
+
+  }
 };

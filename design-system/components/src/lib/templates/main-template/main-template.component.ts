@@ -40,7 +40,7 @@ import { NavigationBarComponent } from '../../organisms/navigation-bar/navigatio
         id="header-slot"
         class="row-start-1 col-start-1
                md:col-start-2 md:row-start-1
-               flex items-center px-6 z-10 bg-surface-primary border-b border-gray-light"
+               flex items-center px-6 z-10 bg-primary border-b border-gray-light"
       >
         <ng-content select="[header]"></ng-content>
         
@@ -73,9 +73,7 @@ import { NavigationBarComponent } from '../../organisms/navigation-bar/navigatio
       <!-- Main Content (Center right for Desktop, Center for Mobile) -->
       <main
         id="content-slot"
-        class="row-start-2 col-start-1
-               md:col-start-2 md:row-start-2
-               overflow-auto bg-surface-secondary"
+        class="row-start-2 col-start-1 md:col-start-2 md:row-start-2 bg-secondary"
       >
         <ng-content></ng-content>
       </main>

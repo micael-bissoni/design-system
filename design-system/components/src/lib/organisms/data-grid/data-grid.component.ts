@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal, effect, inject, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { DataGridHeaderComponent } from '../../molecules/data-grid-header/data-grid-header.component';
@@ -8,10 +8,14 @@ import { DataGridRowComponent } from '../../molecules/data-grid-row/data-grid-ro
 import { DataGridColumnComponent } from '../../molecules/data-grid-column/data-grid-column.component';
 import { DataGridFilterComponent } from '../../molecules/data-grid-filter/data-grid-filter.component';
 import { type DataGridRecord, type DataGridColumn, type DataGridNestedConfig } from './data-grid.types';
-import { type FilterState } from '../../molecules/data-grid-filter/data-grid-filter.types';
+import { FilterConfig, type FilterState, type FilterAppliedResult } from '../../molecules/data-grid-filter/data-grid-filter.types';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-datagrid.component';
+import { ButtonComponent } from '../../atoms/button/button.component';
+import { IconComponent } from '../../atoms/icon/icon.component';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 @Component({
   selector: 'ds-data-grid',
@@ -21,6 +25,8 @@ import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-
     TranslateModule,
     ScrollingModule,
     DataGridHeaderComponent,
+    ButtonComponent,
+    IconComponent,
     SearchBarComponent,
     PaginationComponent,
     DataGridRowComponent,
@@ -30,44 +36,35 @@ import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-
     NestedDatagridComponent
   ],
   template: `
-    <main class="flex-1 grid grid-rows-[auto_1fr] overflow-hidden w-full h-full">
-      <!-- HEADER & SEARCH -->
-      <div class="px-0 md:px-6 lg:px-10 pb-4">
-        <ds-data-grid-header 
-          [title]="title()" 
-          [subtitle]="subtitle()" 
-          [actionLabel]="actionLabel()"
-          (actionClicked)="actionClicked.emit()"
-        />
-
-        <div class="flex flex-col md:flex-row gap-4">
-          <ds-search-bar 
-            [placeholder]="searchPlaceholder()"
-            [value]="searchTerm()"
-            (valueChange)="onSearch($event)"
-            class="flex-1"
+    <section class="flex-1 overflow-hidden w-full h-full">
+    <!-- HEADER & SEARCH -->
+      <form [formGroup]="dataGridForm" class="flex flex-col h-full overflow-hidden w-full">
+        <header class="px-0 md:px-6 lg:px-10 pb-4 shrink-0">
+          <ds-data-grid-header 
+            [title]="title()" 
+            [subtitle]="subtitle()" 
+            [actionLabel]="actionLabel()"
+            (actionClicked)="actionClicked.emit()"
           />
-          <div class="flex gap-2">
+
+          <div class="flex flex-col md:flex-row gap-4 items-center">
+            <ds-search-bar 
+              [placeholder]="searchPlaceholder()"
+              formControlName="search"
+              class="flex-1"
+            />
             <ds-data-grid-filter 
+              [configs]="filters()"
+              formControlName="filters"
               (filtersApplied)="onFiltersApplied($event)"
               (filtersReset)="onFiltersReset()"
             />
-            <button 
-              (click)="addRow.emit()"
-              class="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors shadow-sm"
-            >
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              <span class="text-xs font-bold uppercase tracking-wider">{{ 'common.add' | translate }}</span>
-            </button>
           </div>
-        </div>
-      </div>
+        </header>
 
       <!-- TABLE / LIST -->
-      <div class="px-0 md:px-6 lg:px-10 pb-8 overflow-hidden h-full">
-        <div class="h-full flex flex-col bg-white lg:rounded-[32px] border border-gray-light shadow-sm overflow-hidden relative">
+        <section class="px-0 md:px-6 lg:px-10 pb-8 overflow-hidden h-full">
+          <div class="h-full flex flex-col bg-white lg:rounded-[32px] border border-gray-light shadow-sm overflow-hidden relative">
           
           <!-- DESKTOP HEADER -->
           <header 
@@ -78,7 +75,12 @@ import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-
               <div class="w-full"></div>
             }
             @for (col of columns(); track col.id) {
-              <ds-data-grid-column [align]="col.align || 'left'">
+              <ds-data-grid-column 
+                [align]="col.align || 'left'"
+                [sortable]="col.sortable || false"
+                [sortDirection]="(dataGridForm.value.sortBy === col.key || dataGridForm.value.sortBy === col.id) ? dataGridForm.value.sortByDirection || null : null"
+                (sort)="onSort(col.key || col.id)"
+              >
                 @if (col.headerComponent) {
                   <ng-container *ngComponentOutlet="col.headerComponent; inputs: { label: col.label }" />
                 } @else {
@@ -129,18 +131,19 @@ import { NestedDatagridComponent } from '../../molecules/nested-datagrid/nested-
               </div>
             }
           </div>
-          
-          <!-- PAGINATION -->
-          <ds-pagination 
-            [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
-            [prevDisabled]="page() === 0"
-            [nextDisabled]="isLastPage()"
-            (prev)="prevPage()"
-            (next)="nextPage()"
-          />
+          <footer class="shrink-0">
+            <!-- PAGINATION -->
+            <ds-pagination 
+              [rangeLabel]="pageRangeProps().key | translate:pageRangeProps().params"
+              formControlName="page"
+              [prevDisabled]="page() === 0"
+              [nextDisabled]="isLastPage()"
+            />
+          </footer>
         </div>
-      </div>
-    </main>
+      </section>
+    </form>
+  </section>
   `,
   styles: [`
     .custom-scrollbar::-webkit-scrollbar { width: 6px; }
@@ -159,18 +162,18 @@ export class DataGridComponent {
   columns = input<DataGridColumn[]>([]);
   pageSize = input<number>(10);
   nestedConfig = input<DataGridNestedConfig | null>(null);
+  filters = input<FilterConfig[]>([]);
   isMobile = signal<boolean>(false);
 
   actionClicked = output<void>();
   searchChange = output<string>();
-  filtersChange = output<FilterState>();
-  
-  addRow = output<void>();
+  filtersChange = output<FilterAppliedResult>();
+  sortChange = output<{ sortBy: string; sortDirection: 'asc' | 'desc' } | null>();
+
   removeRow = output<DataGridRecord>();
   nestedAddRow = output<{ parentRow: DataGridRecord }>();
   nestedRemoveRow = output<{ row: Record<string, unknown>; parentRow: DataGridRecord }>();
 
-  searchTerm = signal('');
   page = signal(0);
   expandedRows = signal<Set<string>>(new Set());
 
@@ -182,10 +185,16 @@ export class DataGridComponent {
   }
 
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
 
-  gridForm = this.fb.group({
-    rows: this.fb.array<FormGroup>([])
+  dataGridForm = this.fb.group({
+    search: this.fb.control(''),
+    filters: this.fb.control<FilterAppliedResult['details']>([]),
+    sortBy: this.fb.control<string | null>(null),
+    sortByDirection: this.fb.control<'asc' | 'desc' | null>(null),
+    page: this.fb.control(1),
   });
+
 
   gridTemplateColumns = computed(() => {
     const cols = this.columns().map(col => col.width || '1fr').join(' ');
@@ -229,47 +238,64 @@ export class DataGridComponent {
     this.expandedRows.set(next);
   }
 
-  nextPage(): void {
-    if (!this.isLastPage()) this.page.update(p => p + 1);
-  }
-
-  prevPage(): void {
-    if (this.page() > 0) this.page.update(p => p - 1);
-  }
-
   onSearch(term: string) {
-    this.searchTerm.set(term);
-    this.page.set(0);
+    this.dataGridForm.controls.page.setValue(1);
     this.searchChange.emit(term);
   }
 
-  onFiltersApplied(filters: FilterState) {
-    this.page.set(0);
-    this.filtersChange.emit(filters);
+  onFiltersApplied(result: FilterAppliedResult) {
+    this.dataGridForm.controls.page.setValue(1);
+    this.filtersChange.emit(result);
   }
 
   onFiltersReset() {
-    this.page.set(0);
-    const reset: FilterState = { regions: new Set(), status: 'Todos' };
-    this.filtersChange.emit(reset);
+    this.dataGridForm.controls.page.setValue(1);
+    this.filtersChange.emit({ details: [] });
+  }
+
+  onSort(columnId: string): void {
+    const currentSortBy = this.dataGridForm.value.sortBy;
+    const currentDirection = this.dataGridForm.value.sortByDirection;
+
+    if (currentSortBy === columnId) {
+      if (currentDirection === 'asc') {
+        this.dataGridForm.patchValue({ sortByDirection: 'desc' });
+      } else if (currentDirection === 'desc') {
+        this.dataGridForm.patchValue({ sortBy: null, sortByDirection: null });
+      }
+    } else {
+      this.dataGridForm.patchValue({ sortBy: columnId, sortByDirection: 'asc' });
+    }
+
+    this.dataGridForm.controls.page.setValue(1);
+    const newSortBy = this.dataGridForm.value.sortBy;
+    const newDirection = this.dataGridForm.value.sortByDirection;
+
+    if (newSortBy && newDirection) {
+      this.sortChange.emit({ sortBy: newSortBy, sortDirection: newDirection as 'asc' | 'desc' });
+    } else {
+      this.sortChange.emit(null);
+    }
   }
 
   constructor() {
-    effect(() => {
-      const records = this.data();
-      const rowsArray = this.gridForm.controls.rows;
-      rowsArray.clear();
-      records.forEach(record => {
-        rowsArray.push(this.fb.group({
-          id: [record.id],
-          nome: [record['nome'] || ''],
-          pais: [record['pais'] || ''],
-          estado: [record['estado'] || ''],
-          dataInicio: [record['dataInicio'] || ''],
-          dataFim: [record['dataFim'] || ''],
-        }));
-      });
+    this.dataGridForm.controls.page.valueChanges.pipe(
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(page => {
+      if (page !== null && page !== undefined) {
+        this.page.set(page - 1);
+      }
     });
+
+    this.dataGridForm.controls.search.valueChanges.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(term => {
+      this.onSearch(term || '');
+    });
+
 
     if (typeof window !== 'undefined') {
       const checkMobile = () => this.isMobile.set(window.innerWidth < 1024);

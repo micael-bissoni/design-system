@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, forwardRef, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, output, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { CheckboxComponent } from '../../atoms/checkbox/checkbox.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { type FilterOption } from '../data-grid-filter/data-grid-filter.types';
 
 @Component({
   selector: 'ds-checkbox-group',
@@ -17,12 +18,12 @@ import { TranslatePipe } from '@ngx-translate/core';
       @if (label()) {
         <label class="label-industrial text-primary mb-4 block font-bold text-xs uppercase tracking-widest">{{label() | translate}}</label>
       }
-      <div class="grid grid-cols-2 gap-1">
-        @for (option of options(); track option) {
+      <div class="grid grid-cols-1 gap-1">
+        @for (option of normalizedOptions(); track option.value) {
           <ds-checkbox 
-            [label]="option | translate"
-            [checked]="internalValue().has(option)"
-            (checkedChange)="toggleOption(option)"
+            [label]="option.label | translate"
+            [checked]="internalValue().has(option.value.toString())"
+            (checkedChange)="toggleOption(option.value.toString())"
             [disabled]="internalDisabled()"
           />
         }
@@ -39,7 +40,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckboxGroupComponent implements ControlValueAccessor {
-  options = input.required<string[]>();
+  options = input.required<FilterOption[] | string[]>();
   label = input<string>('');
   value = input<Set<string>>(new Set());
   disabled = input<boolean>(false);
@@ -48,6 +49,12 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
 
   internalValue = signal<Set<string>>(new Set());
   internalDisabled = signal<boolean>(false);
+
+  normalizedOptions = computed(() => {
+    return this.options().map(opt =>
+      typeof opt === 'string' ? { label: opt, value: opt } : opt
+    );
+  });
 
   constructor() {
     effect(() => {
@@ -98,3 +105,4 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
     this.internalDisabled.set(isDisabled);
   }
 }
+

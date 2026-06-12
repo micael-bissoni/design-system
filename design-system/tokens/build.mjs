@@ -149,6 +149,14 @@ brands.forEach(function (brand) {
         fs.cpSync(brandAssetsDir, publicBrandAssetsDir, { recursive: true });
       }
 
+      // Also copy platform-specific assets (e.g. from platforms/web/assets)
+      const platformAssetsDir = path.join(process.cwd(), `design-system/tokens/properties/platforms/web/assets`);
+      if (fs.existsSync(platformAssetsDir)) {
+        console.log(`Copying common platform assets to ${brand}...`);
+        fs.mkdirSync(publicBrandAssetsDir, { recursive: true });
+        fs.cpSync(platformAssetsDir, publicBrandAssetsDir, { recursive: true });
+      }
+
       brandFileContent.push({
         name: toBabelCase(brand),
         key: brand,

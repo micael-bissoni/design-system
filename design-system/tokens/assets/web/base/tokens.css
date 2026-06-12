@@ -52,4 +52,11 @@
   --icon-corporate-fare: url('/tokens/web/base/assets/icons/corporate-fare.svg');
   --icon-management: url('/tokens/web/base/assets/icons/management.svg');
   --icon-location-on: url('/tokens/web/base/assets/icons/location-on.svg');
+  --icon-search: url('/tokens/web/base/assets/icons/search.svg');
+  --icon-filter: url('/tokens/web/base/assets/icons/filter.svg');
+  --icon-add: url('/tokens/web/base/assets/icons/add.svg');
+  --icon-close: url('/tokens/web/base/assets/icons/close.svg');
+  --icon-remove: url('/tokens/web/base/assets/icons/remove.svg');
+  --icon-chevron-left: url('/tokens/web/base/assets/icons/chevron-left.svg');
+  --icon-chevron-right: url('/tokens/web/base/assets/icons/chevron-right.svg');
 }

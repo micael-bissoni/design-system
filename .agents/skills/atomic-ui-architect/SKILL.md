@@ -1,5 +1,5 @@
 ---
-name: atomic-ui-architect
+name: atomic-ux-architect
 description: Guides the creation of UI components using Atomic Design principles, ensuring modularity, scalability, and strict adherence to semantic design tokens.
 ---
 
@@ -26,23 +26,18 @@ Use this skill to build individual UI components that are reusable across the mo
 
     | Category | Token | Usage / "Where to Apply" |
     | :--- | :--- | :--- |
-    | **Surface** | `bg-surface-primary` | Main application background. |
-    | | `bg-surface-secondary` | Secondary background for cards, sidebars, or sections. |
-    | | `bg-surface-tertiary` | Tertiary background for inputs or nested containers. |
-    | | `bg-surface-inverse` | High contrast background for tooltips or notifications. |
-    | **Content** | `text-on-surface-primary` | High emphasis text and icons. |
-    | | `text-on-surface-secondary` | Medium emphasis text and meta information. |
-    | | `text-on-surface-tertiary` | Low emphasis text and disabled states. |
-    | | `text-on-surface-inverse` | Text and icons on inverse surfaces. |
-    | **Action** | `bg-primary` | Primary action and active states. |
-    | | `bg-primary-hover` | Hover state for primary actions. |
-    | | `bg-primary-active` | Active/Pressed state for primary actions. |
-    | | `text-primary-on` | Text/Icons on primary action buttons. |
-    | | `bg-secondary` | Disabled state for actions (maps to action-disabled). |
-    | **Signals** | `bg-signal-success` | Success messages and completed states. |
-    | | `bg-signal-warning` | Warning messages and status requiring attention. |
-    | | `bg-signal-error` | Error messages and critical failures. |
-    | | `bg-signal-info` | Neutral information and helpful tips. |
+    | **Surface** | `bg-primary` | Main application background. |
+    | | `bg-secondary` | Secondary background for cards, sidebars, or sections. |
+    | | `bg-tertiary` | Tertiary background for inputs or nested containers. |
+    | | `bg-inverse` | High contrast background for tooltips or notifications. |
+    | **Content** | `text-on-primary` | High emphasis text and icons. |
+    | | `text-on-secondary` | Medium emphasis text and meta information. |
+    | | `text-on-tertiary` | Low emphasis text and disabled states. |
+    | | `text-on-inverse` | Text and icons on inverse surfaces. |
+    | **Signals** | `bg-success` | Success messages and completed states. |
+    | | `bg-warning` | Warning messages and status requiring attention. |
+    | | `bg-error` | Error messages and critical failures. |
+    | | `bg-info` | Neutral information and helpful tips. |
     | **Radius** | `rounded-sm` | Small elements like checkboxes or small badges. |
     | | `rounded-md` | Standard components like buttons and input fields (Default). |
     | | `rounded-lg` | Larger components like cards and modals. |
@@ -86,7 +81,7 @@ Use this skill to build individual UI components that are reusable across the mo
 
 1.  **Analyze**: Identify the semantics (is it a button? a label?).
 2.  **Scaffold**: Create the files in `libs/ui/src/lib/atoms/<name>/`.
-3.  **Token Check**: Identify which `surface`, `on-surface`, or `action` tokens apply.
+3.  **Token Check**: Identify which `bg-`, `text-`, or `border-` tokens apply.
 4.  **Implement**:
     ```typescript
     @Component({
@@ -94,7 +89,7 @@ Use this skill to build individual UI components that are reusable across the mo
       standalone: true,
       imports: [CommonModule],
       template: `
-        <div class="bg-surface-primary text-on-surface-primary p-md rounded-md">
+        <div class="bg-primary text-on-primary p-md rounded-md">
           <ng-content></ng-content>
         </div>
       `,
