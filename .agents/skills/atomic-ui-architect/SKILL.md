@@ -1,5 +1,5 @@
 ---
-name: atomic-ui-architect
+name: atomic-ux-architect
 description: Guides the creation of UI components using Atomic Design principles, ensuring modularity, scalability, and strict adherence to semantic design tokens.
 ---
 
@@ -34,10 +34,10 @@ Use this skill to build individual UI components that are reusable across the mo
     | | `text-on-secondary` | Medium emphasis text and meta information. |
     | | `text-on-tertiary` | Low emphasis text and disabled states. |
     | | `text-on-inverse` | Text and icons on inverse surfaces. |
-    | **Signals** | `bg-signal-success` | Success messages and completed states. |
-    | | `bg-signal-warning` | Warning messages and status requiring attention. |
-    | | `bg-signal-error` | Error messages and critical failures. |
-    | | `bg-signal-info` | Neutral information and helpful tips. |
+    | **Signals** | `bg-success` | Success messages and completed states. |
+    | | `bg-warning` | Warning messages and status requiring attention. |
+    | | `bg-error` | Error messages and critical failures. |
+    | | `bg-info` | Neutral information and helpful tips. |
     | **Radius** | `rounded-sm` | Small elements like checkboxes or small badges. |
     | | `rounded-md` | Standard components like buttons and input fields (Default). |
     | | `rounded-lg` | Larger components like cards and modals. |
